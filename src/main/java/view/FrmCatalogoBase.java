@@ -38,13 +38,14 @@ public abstract class FrmCatalogoBase extends JFrame {
 
     protected FrmCatalogoBase(SistemaController controller, String titulo, String[] columnas) {
         this.controller = controller;
-        setTitle(titulo);
-        setSize(760, 520);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(UIEstilos.COLOR_FONDO);
+        UIEstilos.configurarVentana(this, titulo, 760, 520);
+        add(UIEstilos.crearPanelSuperior(titulo, crearFormulario()), BorderLayout.NORTH);
+        add(crearTabla(columnas), BorderLayout.CENTER);
+        add(crearPanelBotones(), BorderLayout.SOUTH);
+        cargarTabla();
+    }
 
+    private JPanel crearFormulario() {
         txtId.setEditable(false);
         Map<String, JComponent> campos = new LinkedHashMap<>();
         campos.put("ID:", txtId);
@@ -60,32 +61,13 @@ public abstract class FrmCatalogoBase extends JFrame {
             panelDatos.add(UIEstilos.crearEtiqueta(etiqueta));
             panelDatos.add(campo);
         });
+        return panelDatos;
+    }
 
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.add(UIEstilos.crearEncabezado(titulo), BorderLayout.NORTH);
-        panelSuperior.add(panelDatos, BorderLayout.SOUTH);
-        add(panelSuperior, BorderLayout.NORTH);
-
+    private JScrollPane crearTabla(String[] columnas) {
         for (String columna : columnas) {
             modelo.addColumn(columna);
         }
-        UIEstilos.estilizarTabla(tabla);
-        JScrollPane scroll = new JScrollPane(tabla);
-        scroll.setBorder(new EmptyBorder(0, 20, 0, 20));
-        add(scroll, BorderLayout.CENTER);
-
-        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        panelBotones.setBackground(UIEstilos.COLOR_FONDO);
-        panelBotones.add(boton("Registrar", true, this::registrar));
-        panelBotones.add(boton("Actualizar", true, () -> conSeleccion(this::actualizar)));
-        JButton btnEliminar = new JButton("Eliminar");
-        UIEstilos.estilizarBotonPeligro(btnEliminar);
-        btnEliminar.addActionListener(e -> conSeleccion(this::confirmarEliminacion));
-        panelBotones.add(btnEliminar);
-        panelBotones.add(boton("Listar", false, this::cargarTabla));
-        panelBotones.add(boton("Limpiar", false, this::limpiarCampos));
-        add(panelBotones, BorderLayout.SOUTH);
-
         tabla.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -96,8 +78,21 @@ public abstract class FrmCatalogoBase extends JFrame {
                 }
             }
         });
+        return UIEstilos.crearScrollTabla(tabla);
+    }
 
-        cargarTabla();
+    private JPanel crearPanelBotones() {
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        panelBotones.setBackground(UIEstilos.COLOR_FONDO);
+        panelBotones.add(boton("Registrar", true, this::registrar));
+        panelBotones.add(boton("Actualizar", true, () -> conSeleccion(this::actualizar)));
+        JButton btnEliminar = new JButton("Eliminar");
+        UIEstilos.estilizarBotonPeligro(btnEliminar);
+        btnEliminar.addActionListener(e -> conSeleccion(this::confirmarEliminacion));
+        panelBotones.add(btnEliminar);
+        panelBotones.add(boton("Listar", false, this::cargarTabla));
+        panelBotones.add(boton("Limpiar", false, this::limpiarCampos));
+        return panelBotones;
     }
 
     protected abstract Map<String, JComponent> definirCampos();

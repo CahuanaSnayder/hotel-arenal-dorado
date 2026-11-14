@@ -7,18 +7,12 @@ import java.time.LocalDate;
 /** PATRÓN CREACIONAL: BUILDER. Construye una reserva válida paso a paso. */
 public class ReservaBuilder {
 
-    private int idReserva;
     private Integer idHuesped;
     private Integer idHabitacion;
     private LocalDate fechaIngreso;
     private LocalDate fechaSalida;
     private String temporada = "REGULAR";
     private String estado = "PENDIENTE";
-
-    public ReservaBuilder conId(int idReserva) {
-        this.idReserva = idReserva;
-        return this;
-    }
 
     public ReservaBuilder paraHuesped(int idHuesped) {
         this.idHuesped = idHuesped;
@@ -68,7 +62,6 @@ public class ReservaBuilder {
         }
 
         Reserva reserva = new Reserva();
-        reserva.setIdReserva(idReserva);
         reserva.setIdHuesped(idHuesped);
         reserva.setIdHabitacion(idHabitacion);
         reserva.setFechaIngreso(fechaIngreso);

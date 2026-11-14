@@ -45,20 +45,21 @@ public class FrmReservas extends JFrame {
 
     public FrmReservas(SistemaController controller) {
         this.controller = controller;
-        setTitle("Gestión de Reservas");
-        setSize(1000, 600);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(UIEstilos.COLOR_FONDO);
+        UIEstilos.configurarVentana(this, "Gestión de Reservas", 1000, 600);
+        add(UIEstilos.crearPanelSuperior("Gestión de Reservas", crearFormulario()), BorderLayout.NORTH);
+        add(crearTabla(), BorderLayout.CENTER);
+        add(crearPanelAcciones(), BorderLayout.SOUTH);
+        cargarDatos();
+    }
 
-        // ------- Formulario de nueva reserva -------
+    // ------- Formulario de nueva reserva -------
+    private JPanel crearFormulario() {
         JPanel panelDatos = new JPanel(new GridLayout(3, 4, 8, 8));
         panelDatos.setBackground(UIEstilos.COLOR_FONDO);
         panelDatos.setBorder(new EmptyBorder(15, 20, 10, 20));
         UIEstilos.estilizarCampoTexto(txtIngreso);
         UIEstilos.estilizarCampoTexto(txtSalida);
-        controller.temporadas().forEach(cboTemporada::addItem);
+        controller.reservas().temporadas().forEach(cboTemporada::addItem);
         cboTemporada.setSelectedItem("REGULAR");
 
         panelDatos.add(UIEstilos.crearEtiqueta("Huésped:"));
@@ -76,47 +77,45 @@ public class FrmReservas extends JFrame {
         btnRegistrar.addActionListener(e -> registrar());
         panelDatos.add(new javax.swing.JLabel(""));
         panelDatos.add(btnRegistrar);
+        return panelDatos;
+    }
 
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.add(UIEstilos.crearEncabezado("Gestión de Reservas"), BorderLayout.NORTH);
-        panelSuperior.add(panelDatos, BorderLayout.SOUTH);
-        add(panelSuperior, BorderLayout.NORTH);
-
-        // ------- Tabla -------
+    // ------- Tabla -------
+    private JScrollPane crearTabla() {
         for (String columna : new String[]{"ID", "Huésped", "Habitación", "Ingreso", "Salida",
                 "Noches", "Temporada", "Hospedaje (S/)", "Total (S/)", "Estado"}) {
             modelo.addColumn(columna);
         }
-        UIEstilos.estilizarTabla(tabla);
-        JScrollPane scroll = new JScrollPane(tabla);
-        scroll.setBorder(new EmptyBorder(0, 20, 0, 20));
-        add(scroll, BorderLayout.CENTER);
+        return UIEstilos.crearScrollTabla(tabla);
+    }
 
-        // ------- Acciones del ciclo de vida (patrón State) -------
+    // ------- Acciones del ciclo de vida (patrón State) -------
+    private JPanel crearPanelAcciones() {
+        var reservas = controller.reservas();
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 10));
         panelBotones.setBackground(UIEstilos.COLOR_FONDO);
-        panelBotones.add(accion("Confirmar y pagar", true, controller::confirmarReserva));
-        panelBotones.add(accion("Check-in", true, controller::checkIn));
-        panelBotones.add(accion("Check-out", true, controller::checkOut));
-        panelBotones.add(accion("Cancelar", false, controller::cancelarReserva));
-
-        JButton btnServicios = new JButton("Servicios / consumos");
-        UIEstilos.estilizarBotonSecundario(btnServicios);
-        btnServicios.addActionListener(e -> abrirConsumos());
-        panelBotones.add(btnServicios);
-
+        panelBotones.add(accion("Confirmar y pagar", true, reservas::confirmar));
+        panelBotones.add(accion("Check-in", true, reservas::checkIn));
+        panelBotones.add(accion("Check-out", true, reservas::checkOut));
+        panelBotones.add(accion("Cancelar", false, reservas::cancelar));
+        panelBotones.add(boton("Servicios / consumos", false, this::abrirConsumos));
         JButton btnEliminar = new JButton("Eliminar");
         UIEstilos.estilizarBotonPeligro(btnEliminar);
         btnEliminar.addActionListener(e -> eliminar());
         panelBotones.add(btnEliminar);
+        panelBotones.add(boton("Actualizar lista", false, this::cargarDatos));
+        return panelBotones;
+    }
 
-        JButton btnRefrescar = new JButton("Actualizar lista");
-        UIEstilos.estilizarBotonSecundario(btnRefrescar);
-        btnRefrescar.addActionListener(e -> cargarDatos());
-        panelBotones.add(btnRefrescar);
-        add(panelBotones, BorderLayout.SOUTH);
-
-        cargarDatos();
+    private JButton boton(String texto, boolean primario, Runnable accion) {
+        JButton boton = new JButton(texto);
+        if (primario) {
+            UIEstilos.estilizarBotonPrimario(boton);
+        } else {
+            UIEstilos.estilizarBotonSecundario(boton);
+        }
+        boton.addActionListener(e -> accion.run());
+        return boton;
     }
 
     private void registrar() {
@@ -135,7 +134,7 @@ public class FrmReservas extends JFrame {
             JOptionPane.showMessageDialog(this, "Las fechas deben tener el formato AAAA-MM-DD.");
             return;
         }
-        boolean exito = controller.registrarReserva(huesped.getIdHuesped(), habitacion.getIdHabitacion(),
+        boolean exito = controller.reservas().registrar(huesped.getIdHuesped(), habitacion.getIdHabitacion(),
                 ingreso, salida, (String) cboTemporada.getSelectedItem());
         JOptionPane.showMessageDialog(this, controller.getUltimoMensaje());
         if (exito) {
@@ -144,13 +143,7 @@ public class FrmReservas extends JFrame {
     }
 
     private JButton accion(String texto, boolean primario, IntPredicate operacion) {
-        JButton boton = new JButton(texto);
-        if (primario) {
-            UIEstilos.estilizarBotonPrimario(boton);
-        } else {
-            UIEstilos.estilizarBotonSecundario(boton);
-        }
-        boton.addActionListener(e -> {
+        return boton(texto, primario, () -> {
             int id = idSeleccionado();
             if (id > 0) {
                 operacion.test(id);
@@ -158,14 +151,13 @@ public class FrmReservas extends JFrame {
                 cargarTabla();
             }
         });
-        return boton;
     }
 
     private void eliminar() {
         int id = idSeleccionado();
         if (id > 0 && JOptionPane.showConfirmDialog(this, "¿Eliminar la reserva #" + id + "?",
                 "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-            controller.eliminarReserva(id);
+            controller.reservas().eliminar(id);
             JOptionPane.showMessageDialog(this, controller.getUltimoMensaje());
             cargarTabla();
         }
@@ -196,20 +188,20 @@ public class FrmReservas extends JFrame {
 
     private void cargarDatos() {
         cboHuesped.removeAllItems();
-        controller.listarHuespedes().forEach(cboHuesped::addItem);
+        controller.huespedes().listar().forEach(cboHuesped::addItem);
         cboHabitacion.removeAllItems();
-        controller.listarHabitaciones().forEach(cboHabitacion::addItem);
+        controller.habitaciones().listar().forEach(cboHabitacion::addItem);
         cargarTabla();
     }
 
     private void cargarTabla() {
         modelo.setRowCount(0);
         Map<Integer, String> huespedes = new HashMap<>();
-        controller.listarHuespedes().forEach(h -> huespedes.put(h.getIdHuesped(), h.getNombre()));
+        controller.huespedes().listar().forEach(h -> huespedes.put(h.getIdHuesped(), h.getNombre()));
         Map<Integer, String> habitaciones = new HashMap<>();
-        controller.listarHabitaciones().forEach(h -> habitaciones.put(h.getIdHabitacion(), h.getNumero()));
+        controller.habitaciones().listar().forEach(h -> habitaciones.put(h.getIdHabitacion(), h.getNumero()));
 
-        List<Reserva> reservas = controller.listarReservas();
+        List<Reserva> reservas = controller.reservas().listar();
         for (Reserva r : reservas) {
             modelo.addRow(new Object[]{
                     r.getIdReserva(),

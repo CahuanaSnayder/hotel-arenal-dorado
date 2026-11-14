@@ -28,7 +28,7 @@ public class FrmHabitaciones extends FrmCatalogoBase {
     @Override
     protected Map<String, JComponent> definirCampos() {
         txtNumero = new JTextField();
-        cboTipo = new JComboBox<>(controller.tiposHabitacion().toArray(new String[0]));
+        cboTipo = new JComboBox<>(controller.habitaciones().tipos().toArray(new String[0]));
         txtCapacidad = new JTextField();
         txtPrecio = new JTextField();
         Map<String, JComponent> campos = new LinkedHashMap<>();
@@ -42,7 +42,7 @@ public class FrmHabitaciones extends FrmCatalogoBase {
     @Override
     protected boolean registrarEnControlador() {
         try {
-            return controller.registrarHabitacion(txtNumero.getText(), (String) cboTipo.getSelectedItem(),
+            return controller.habitaciones().registrar(txtNumero.getText(), (String) cboTipo.getSelectedItem(),
                     Integer.parseInt(txtCapacidad.getText().trim()), new BigDecimal(txtPrecio.getText().trim()));
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Capacidad y precio deben ser números válidos.");
@@ -53,7 +53,7 @@ public class FrmHabitaciones extends FrmCatalogoBase {
     @Override
     protected boolean actualizarEnControlador(int id) {
         try {
-            return controller.actualizarHabitacion(id, txtNumero.getText(), (String) cboTipo.getSelectedItem(),
+            return controller.habitaciones().actualizar(id, txtNumero.getText(), (String) cboTipo.getSelectedItem(),
                     Integer.parseInt(txtCapacidad.getText().trim()), new BigDecimal(txtPrecio.getText().trim()));
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Capacidad y precio deben ser números válidos.");
@@ -63,12 +63,12 @@ public class FrmHabitaciones extends FrmCatalogoBase {
 
     @Override
     protected boolean eliminarEnControlador(int id) {
-        return controller.eliminarHabitacion(id);
+        return controller.habitaciones().eliminar(id);
     }
 
     @Override
     protected void llenarTabla() {
-        for (Habitacion h : controller.listarHabitaciones()) {
+        for (Habitacion h : controller.habitaciones().listar()) {
             modelo.addRow(new Object[]{h.getIdHabitacion(), h.getNumero(), h.getTipo(),
                     h.getCapacidad(), h.getPrecioNoche().toPlainString()});
         }

@@ -20,34 +20,26 @@ public class FrmReportes extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
+    private transient final SistemaController controller;
+    private final JComboBox<Huesped> cboHuesped = new JComboBox<>();
+    private final JTextArea txtReporte = new JTextArea();
+
     public FrmReportes(SistemaController controller) {
-        setTitle("Reportes del Hotel");
-        setSize(720, 560);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(UIEstilos.COLOR_FONDO);
+        this.controller = controller;
+        UIEstilos.configurarVentana(this, "Reportes del Hotel", 720, 560);
+        add(UIEstilos.crearPanelSuperior("Reportes", crearPanelOpciones()), BorderLayout.NORTH);
+        add(crearAreaReporte(), BorderLayout.CENTER);
+    }
 
-        JComboBox<Huesped> cboHuesped = new JComboBox<>();
-        controller.listarHuespedes().forEach(cboHuesped::addItem);
-        JTextArea txtReporte = new JTextArea();
-        txtReporte.setEditable(false);
-        txtReporte.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
-        txtReporte.setBorder(new EmptyBorder(10, 10, 10, 10));
-
+    // La vista solo pide el reporte; ReporteFactory decide la clase concreta.
+    private JPanel crearPanelOpciones() {
+        controller.huespedes().listar().forEach(cboHuesped::addItem);
         JButton btnHuesped = new JButton("Reporte por huésped");
         JButton btnGeneral = new JButton("Reporte general de ocupación");
         UIEstilos.estilizarBotonPrimario(btnHuesped);
         UIEstilos.estilizarBotonPrimario(btnGeneral);
-
-        // La vista solo pide el reporte; ReporteFactory decide la clase concreta.
-        btnHuesped.addActionListener(e -> {
-            Huesped huesped = (Huesped) cboHuesped.getSelectedItem();
-            txtReporte.setText(huesped == null
-                    ? "No hay huéspedes registrados."
-                    : controller.generarReporteHuesped(huesped.getIdHuesped()));
-        });
-        btnGeneral.addActionListener(e -> txtReporte.setText(controller.generarReporteOcupacion()));
+        btnHuesped.addActionListener(e -> mostrarReporteHuesped());
+        btnGeneral.addActionListener(e -> txtReporte.setText(controller.reportes().ocupacion()));
 
         JPanel panelOpciones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
         panelOpciones.setBackground(UIEstilos.COLOR_FONDO);
@@ -55,14 +47,22 @@ public class FrmReportes extends JFrame {
         panelOpciones.add(cboHuesped);
         panelOpciones.add(btnHuesped);
         panelOpciones.add(btnGeneral);
+        return panelOpciones;
+    }
 
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.add(UIEstilos.crearEncabezado("Reportes"), BorderLayout.NORTH);
-        panelSuperior.add(panelOpciones, BorderLayout.SOUTH);
-        add(panelSuperior, BorderLayout.NORTH);
-
+    private JScrollPane crearAreaReporte() {
+        txtReporte.setEditable(false);
+        txtReporte.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        txtReporte.setBorder(new EmptyBorder(10, 10, 10, 10));
         JScrollPane scroll = new JScrollPane(txtReporte);
         scroll.setBorder(new EmptyBorder(0, 20, 20, 20));
-        add(scroll, BorderLayout.CENTER);
+        return scroll;
+    }
+
+    private void mostrarReporteHuesped() {
+        Huesped huesped = (Huesped) cboHuesped.getSelectedItem();
+        txtReporte.setText(huesped == null
+                ? "No hay huéspedes registrados."
+                : controller.reportes().huesped(huesped.getIdHuesped()));
     }
 }

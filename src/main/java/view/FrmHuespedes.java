@@ -38,24 +38,24 @@ public class FrmHuespedes extends FrmCatalogoBase {
 
     @Override
     protected boolean registrarEnControlador() {
-        return controller.registrarHuesped(txtNombre.getText(), txtDocumento.getText(),
+        return controller.huespedes().registrar(txtNombre.getText(), txtDocumento.getText(),
                 txtEmail.getText(), txtTelefono.getText());
     }
 
     @Override
     protected boolean actualizarEnControlador(int id) {
-        return controller.actualizarHuesped(id, txtNombre.getText(), txtDocumento.getText(),
+        return controller.huespedes().actualizar(id, txtNombre.getText(), txtDocumento.getText(),
                 txtEmail.getText(), txtTelefono.getText());
     }
 
     @Override
     protected boolean eliminarEnControlador(int id) {
-        return controller.eliminarHuesped(id);
+        return controller.huespedes().eliminar(id);
     }
 
     @Override
     protected void llenarTabla() {
-        for (Huesped h : controller.listarHuespedes()) {
+        for (Huesped h : controller.huespedes().listar()) {
             modelo.addRow(new Object[]{h.getIdHuesped(), h.getNombre(), h.getDocumento(),
                     h.getEmail(), h.getTelefono(), h.getFechaRegistro()});
         }

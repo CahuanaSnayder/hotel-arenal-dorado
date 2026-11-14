@@ -42,7 +42,7 @@ public class ManejadorErrores {
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    ResponseEntity<Mensaje> datosInvalidos(Exception e) {
+    ResponseEntity<Mensaje> datosInvalidos() {
         return respuesta(HttpStatus.BAD_REQUEST, "Los datos enviados no tienen un formato válido.");
     }
 

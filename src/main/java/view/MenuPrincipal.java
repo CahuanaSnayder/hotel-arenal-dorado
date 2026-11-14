@@ -18,10 +18,7 @@ public class MenuPrincipal extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    private transient final SistemaController controller;
-
     public MenuPrincipal(SistemaController controller, String usuario) {
-        this.controller = controller;
         setTitle("Hotel Oasis Ica - Menú principal");
         setSize(560, 430);
         setLocationRelativeTo(null);

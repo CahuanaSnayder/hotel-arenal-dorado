@@ -1,0 +1,44 @@
+{
+    // Reglas de SonarQube for IDE para detectar antipatrones (Sesión 14)
+    "sonarlint.rules": {
+        // God Object: clase con demasiados métodos
+        "java:S1448": {
+            "level": "on",
+            "parameters": { "maximumMethodThreshold": "20", "countNonpublicMethods": "true" }
+        },
+        // God Object: clase acoplada a demasiadas otras clases
+        "java:S1200": {
+            "level": "on",
+            "parameters": { "max": "20" }
+        },
+        // God Object: clase con demasiados campos
+        "java:S1820": {
+            "level": "on",
+            "parameters": { "maximumFieldThreshold": "10" }
+        },
+        // Spaghetti Code: métodos demasiado largos
+        "java:S138": {
+            "level": "on",
+            "parameters": { "max": "40" }
+        },
+        "javascript:S138": {
+            "level": "on",
+            "parameters": { "max": "40" }
+        },
+        // Spaghetti Code: complejidad cognitiva alta
+        "java:S3776": {
+            "level": "on",
+            "parameters": { "Threshold": "10" }
+        },
+        "javascript:S3776": {
+            "level": "on",
+            "parameters": { "threshold": "10" }
+        },
+        // Lava Flow: código comentado y TODO/FIXME pendientes
+        "java:S125": { "level": "on" },
+        "java:S1135": { "level": "on" },
+        // Copiar-pegar: literales duplicados
+        "java:S1192": { "level": "on" }
+    },
+    "java.configuration.updateBuildConfiguration": "automatic"
+}

@@ -42,15 +42,16 @@ public class FrmConsumos extends JFrame {
     public FrmConsumos(SistemaController controller, int idReserva) {
         this.controller = controller;
         this.idReserva = idReserva;
-        setTitle("Servicios de la reserva #" + idReserva);
-        setSize(680, 460);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(UIEstilos.COLOR_FONDO);
+        String titulo = "Servicios de la reserva #" + idReserva;
+        UIEstilos.configurarVentana(this, titulo, 680, 460);
+        add(UIEstilos.crearPanelSuperior(titulo, crearPanelAlta()), BorderLayout.NORTH);
+        add(crearTabla(), BorderLayout.CENTER);
+        add(crearPanelInferior(), BorderLayout.SOUTH);
+        cargarTabla();
+    }
 
-        controller.listarServicios().forEach(cboServicio::addItem);
-
+    private JPanel crearPanelAlta() {
+        controller.servicios().listar().forEach(cboServicio::addItem);
         JPanel panelAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         panelAlta.setBackground(UIEstilos.COLOR_FONDO);
         panelAlta.add(UIEstilos.crearEtiqueta("Servicio:"));
@@ -61,20 +62,17 @@ public class FrmConsumos extends JFrame {
         UIEstilos.estilizarBotonPrimario(btnAgregar);
         btnAgregar.addActionListener(e -> agregar());
         panelAlta.add(btnAgregar);
+        return panelAlta;
+    }
 
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.add(UIEstilos.crearEncabezado("Servicios de la reserva #" + idReserva), BorderLayout.NORTH);
-        panelSuperior.add(panelAlta, BorderLayout.SOUTH);
-        add(panelSuperior, BorderLayout.NORTH);
-
+    private JScrollPane crearTabla() {
         for (String columna : new String[]{"ID", "Servicio", "Cantidad", "Subtotal (S/)"}) {
             modelo.addColumn(columna);
         }
-        UIEstilos.estilizarTabla(tabla);
-        JScrollPane scroll = new JScrollPane(tabla);
-        scroll.setBorder(new EmptyBorder(0, 20, 0, 20));
-        add(scroll, BorderLayout.CENTER);
+        return UIEstilos.crearScrollTabla(tabla);
+    }
 
+    private JPanel crearPanelInferior() {
         JPanel panelInferior = new JPanel(new BorderLayout());
         panelInferior.setBackground(UIEstilos.COLOR_FONDO);
         panelInferior.setBorder(new EmptyBorder(10, 20, 12, 20));
@@ -84,9 +82,7 @@ public class FrmConsumos extends JFrame {
         UIEstilos.estilizarBotonPeligro(btnQuitar);
         btnQuitar.addActionListener(e -> quitar());
         panelInferior.add(btnQuitar, BorderLayout.EAST);
-        add(panelInferior, BorderLayout.SOUTH);
-
-        cargarTabla();
+        return panelInferior;
     }
 
     private void agregar() {
@@ -95,7 +91,7 @@ public class FrmConsumos extends JFrame {
             JOptionPane.showMessageDialog(this, "Registre primero servicios en el catálogo.");
             return;
         }
-        controller.agregarConsumo(idReserva, servicio.getIdServicio(), (Integer) spnCantidad.getValue());
+        controller.reservas().agregarConsumo(idReserva, servicio.getIdServicio(), (Integer) spnCantidad.getValue());
         JOptionPane.showMessageDialog(this, controller.getUltimoMensaje());
         cargarTabla();
     }
@@ -106,7 +102,7 @@ public class FrmConsumos extends JFrame {
             JOptionPane.showMessageDialog(this, "Seleccione un servicio de la tabla.");
             return;
         }
-        controller.eliminarConsumo(Integer.parseInt(modelo.getValueAt(fila, 0).toString()));
+        controller.reservas().eliminarConsumo(Integer.parseInt(modelo.getValueAt(fila, 0).toString()));
         JOptionPane.showMessageDialog(this, controller.getUltimoMensaje());
         cargarTabla();
     }
@@ -114,12 +110,12 @@ public class FrmConsumos extends JFrame {
     private void cargarTabla() {
         modelo.setRowCount(0);
         Map<Integer, String> nombres = new HashMap<>();
-        controller.listarServicios().forEach(s -> nombres.put(s.getIdServicio(), s.getNombre()));
-        for (ConsumoServicio c : controller.listarConsumos(idReserva)) {
+        controller.servicios().listar().forEach(s -> nombres.put(s.getIdServicio(), s.getNombre()));
+        for (ConsumoServicio c : controller.reservas().listarConsumos(idReserva)) {
             modelo.addRow(new Object[]{c.getIdConsumo(), nombres.getOrDefault(c.getIdServicio(), "?"),
                     c.getCantidad(), c.getSubtotal().toPlainString()});
         }
-        Reserva reserva = controller.buscarReserva(idReserva);
+        Reserva reserva = controller.reservas().buscar(idReserva);
         if (reserva != null) {
             lblResumen.setText("Estado: " + reserva.getEstado()
                     + "   |   Hospedaje: S/ " + reserva.getCostoHospedaje().toPlainString()

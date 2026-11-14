@@ -1,13 +1,18 @@
 package util;
 
 import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -119,8 +124,30 @@ public class UIEstilos {
 
     }
 
-    public static EmptyBorder padding(int top, int left, int bottom, int right) {
-        return new EmptyBorder(top, left, bottom, right);
+    // Configuración común de las ventanas secundarias
+    public static void configurarVentana(JFrame ventana, String titulo, int ancho, int alto) {
+        ventana.setTitle(titulo);
+        ventana.setSize(ancho, alto);
+        ventana.setLocationRelativeTo(null);
+        ventana.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        ventana.setLayout(new BorderLayout());
+        ventana.getContentPane().setBackground(COLOR_FONDO);
+    }
+
+    // Tabla con desplazamiento y márgenes laterales
+    public static JScrollPane crearScrollTabla(JTable tabla) {
+        estilizarTabla(tabla);
+        JScrollPane scroll = new JScrollPane(tabla);
+        scroll.setBorder(new EmptyBorder(0, 20, 0, 20));
+        return scroll;
+    }
+
+    // Panel superior: encabezado arriba y contenido debajo
+    public static JPanel crearPanelSuperior(String titulo, JComponent contenido) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(crearEncabezado(titulo), BorderLayout.NORTH);
+        panel.add(contenido, BorderLayout.SOUTH);
+        return panel;
     }
 
 }

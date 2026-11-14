@@ -18,10 +18,6 @@ public class ReservaEventManager {
         observadores.add(Objects.requireNonNull(observador, "El observador es obligatorio."));
     }
 
-    public void desuscribir(ReservaObserver observador) {
-        observadores.remove(observador);
-    }
-
     public void notificar(Reserva reserva, String evento) {
         for (ReservaObserver observador : List.copyOf(observadores)) {
             try {

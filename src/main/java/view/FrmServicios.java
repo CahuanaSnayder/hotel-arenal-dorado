@@ -34,23 +34,23 @@ public class FrmServicios extends FrmCatalogoBase {
     @Override
     protected boolean registrarEnControlador() {
         BigDecimal precio = leerPrecio();
-        return precio != null && controller.registrarServicio(txtNombre.getText(), precio);
+        return precio != null && controller.servicios().registrar(txtNombre.getText(), precio);
     }
 
     @Override
     protected boolean actualizarEnControlador(int id) {
         BigDecimal precio = leerPrecio();
-        return precio != null && controller.actualizarServicio(id, txtNombre.getText(), precio);
+        return precio != null && controller.servicios().actualizar(id, txtNombre.getText(), precio);
     }
 
     @Override
     protected boolean eliminarEnControlador(int id) {
-        return controller.eliminarServicio(id);
+        return controller.servicios().eliminar(id);
     }
 
     @Override
     protected void llenarTabla() {
-        for (Servicio s : controller.listarServicios()) {
+        for (Servicio s : controller.servicios().listar()) {
             modelo.addRow(new Object[]{s.getIdServicio(), s.getNombre(), s.getPrecio().toPlainString()});
         }
     }

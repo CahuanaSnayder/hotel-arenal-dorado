@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -28,14 +29,16 @@ public class FrmLogin extends JFrame {
     private final JPasswordField txtContrasena = new JPasswordField();
 
     public FrmLogin() {
-        setTitle("Hotel - Iniciar sesión");
-        setSize(420, 330);
-        setLocationRelativeTo(null);
+        UIEstilos.configurarVentana(this, "Hotel - Iniciar sesión", 420, 330);
         setResizable(false);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLayout(new BorderLayout());
-        getContentPane().setBackground(UIEstilos.COLOR_FONDO);
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        add(crearEncabezado(), BorderLayout.NORTH);
+        add(crearFormulario(), BorderLayout.CENTER);
+        add(crearPanelBoton(), BorderLayout.SOUTH);
+        txtContrasena.addActionListener(e -> ingresar());
+    }
 
+    private JPanel crearEncabezado() {
         JPanel encabezado = new JPanel(new GridLayout(2, 1));
         encabezado.setBackground(UIEstilos.COLOR_PRIMARIO);
         encabezado.setBorder(new EmptyBorder(14, 10, 14, 10));
@@ -47,8 +50,10 @@ public class FrmLogin extends JFrame {
         subtitulo.setForeground(UIEstilos.COLOR_SECUNDARIO);
         encabezado.add(titulo);
         encabezado.add(subtitulo);
-        add(encabezado, BorderLayout.NORTH);
+        return encabezado;
+    }
 
+    private JPanel crearFormulario() {
         JPanel formulario = new JPanel(new GridLayout(4, 1, 6, 6));
         formulario.setBackground(UIEstilos.COLOR_FONDO);
         formulario.setBorder(new EmptyBorder(20, 50, 10, 50));
@@ -58,25 +63,25 @@ public class FrmLogin extends JFrame {
         formulario.add(txtUsuario);
         formulario.add(UIEstilos.crearEtiqueta("Contraseña:"));
         formulario.add(txtContrasena);
-        add(formulario, BorderLayout.CENTER);
+        return formulario;
+    }
 
+    private JPanel crearPanelBoton() {
         JButton btnIngresar = new JButton("Ingresar");
         UIEstilos.estilizarBotonPrimario(btnIngresar);
+        btnIngresar.addActionListener(e -> ingresar());
+        getRootPane().setDefaultButton(btnIngresar);
         JPanel panelBoton = new JPanel();
         panelBoton.setBackground(UIEstilos.COLOR_FONDO);
         panelBoton.setBorder(BorderFactory.createEmptyBorder(0, 0, 18, 0));
         panelBoton.add(btnIngresar);
-        add(panelBoton, BorderLayout.SOUTH);
-
-        btnIngresar.addActionListener(e -> ingresar());
-        txtContrasena.addActionListener(e -> ingresar());
-        getRootPane().setDefaultButton(btnIngresar);
+        return panelBoton;
     }
 
     private void ingresar() {
         String usuario = txtUsuario.getText();
         String contrasena = new String(txtContrasena.getPassword());
-        if (controller.iniciarSesion(usuario, contrasena)) {
+        if (controller.auth().iniciarSesion(usuario, contrasena)) {
             new MenuPrincipal(controller, usuario.trim()).setVisible(true);
             dispose();
         } else {
