@@ -8,8 +8,8 @@ public class ReporteController extends ControladorBase {
 
     private final ReporteFactory reporteFactory;
 
-    public ReporteController(ReporteFactory reporteFactory, MensajeOperacion mensajes) {
-        super(mensajes);
+    public ReporteController(ReporteFactory reporteFactory, ContextoSesion contexto) {
+        super(contexto);
         this.reporteFactory = reporteFactory;
     }
 

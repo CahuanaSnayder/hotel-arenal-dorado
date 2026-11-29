@@ -11,7 +11,11 @@ DROP TABLE IF EXISTS usuarios;
 CREATE TABLE usuarios (
     id_usuario SERIAL PRIMARY KEY,
     usuario VARCHAR(50) NOT NULL UNIQUE,
-    contrasena VARCHAR(255) NOT NULL
+    contrasena VARCHAR(255) NOT NULL,
+    -- Rol del personal: define qué módulos puede modificar (ver security.Permisos)
+    rol VARCHAR(20) NOT NULL DEFAULT 'CONSULTA',
+    CONSTRAINT chk_usuarios_rol
+        CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'CONSULTA'))
 );
 
 CREATE TABLE huespedes (
@@ -113,6 +117,16 @@ CREATE TABLE consumos_servicio (
         CHECK (subtotal >= 0)
 );
 
+-- ÍNDICES (rendimiento)
+-- Búsqueda de cruces y disponibilidad: por habitación y rango de fechas, solo reservas activas.
+CREATE INDEX idx_reservas_habitacion_fechas
+    ON reservas (id_habitacion, fecha_ingreso, fecha_salida)
+    WHERE estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO');
+-- Historial y reporte de un huésped.
+CREATE INDEX idx_reservas_huesped ON reservas (id_huesped);
+-- Consumos de una reserva (se consultan en cada recálculo del total).
+CREATE INDEX idx_consumos_reserva ON consumos_servicio (id_reserva);
+
 
 -- DATOS
 
@@ -157,14 +171,14 @@ VALUES
 -- Jorge: tour a Nasca
 (2, 5, 1, 250.00);
 
--- Usuario inicial (la contraseña se convierte a hash PBKDF2 en el primer inicio de sesión)
-INSERT INTO usuarios (usuario, contrasena)
-VALUES ('admin', 'admin')
+-- Administrador (contraseña con hash PBKDF2; ver README, sección "Usuarios")
+INSERT INTO usuarios (usuario, contrasena, rol)
+VALUES ('admin', 'pbkdf2_sha256$120000$8Z81K8kIGi3FYSwouqWLeQ==$YSxk9rcB9P+uI+rDS5o/k5QVyGdceDP6f7gvr2JAqh0=', 'ADMIN')
 ON CONFLICT (usuario) DO NOTHING;
 
 -- Personal del hotel (contraseñas con hash PBKDF2; ver README, sección "Usuarios")
-INSERT INTO usuarios (usuario, contrasena) VALUES
-('recepcion', 'pbkdf2_sha256$120000$Z8JSn04zjvrA3GVuAT3p+Q==$rAPjnpa0/bFRgkXOlrwtBsPIsLMXpMNPfjWAoDCHWDA='),
-('gerencia', 'pbkdf2_sha256$120000$WS4/s7D2Y1Pck++yikpzNQ==$KUxIY6BTmDbVEgSDgA3e9x3IaX5SLgh0mIQBn2KbkOk='),
-('docente', 'pbkdf2_sha256$120000$Nl3cuprh3yFmsCv0BITRIw==$TpGbiLXElMwZJNy8NCmI42HEUiPbtdK6RcnPQT6CYCk=')
+INSERT INTO usuarios (usuario, contrasena, rol) VALUES
+('recepcion', 'pbkdf2_sha256$120000$Z8JSn04zjvrA3GVuAT3p+Q==$rAPjnpa0/bFRgkXOlrwtBsPIsLMXpMNPfjWAoDCHWDA=', 'RECEPCION'),
+('gerencia', 'pbkdf2_sha256$120000$WS4/s7D2Y1Pck++yikpzNQ==$KUxIY6BTmDbVEgSDgA3e9x3IaX5SLgh0mIQBn2KbkOk=', 'GERENCIA'),
+('docente', 'pbkdf2_sha256$120000$Nl3cuprh3yFmsCv0BITRIw==$TpGbiLXElMwZJNy8NCmI42HEUiPbtdK6RcnPQT6CYCk=', 'CONSULTA')
 ON CONFLICT (usuario) DO NOTHING;

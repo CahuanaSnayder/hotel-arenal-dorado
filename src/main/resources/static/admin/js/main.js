@@ -5,6 +5,7 @@ import { el, contenido, saludo } from './ui.js';
 import { vistaCatalogo } from './catalogos.js';
 import { vistaReservas, limpiarSeleccion } from './reservas.js';
 import { vistaReportes } from './reportes.js';
+import { guardarSesion, cerrarSesionLocal } from './sesion.js';
 
 const vistas = {
     reservas: vistaReservas,
@@ -30,8 +31,11 @@ function mostrarLogin() {
     document.querySelector('#form-login input[name=usuario]').focus();
 }
 
-function mostrarApp(usuario) {
+function mostrarApp(sesion) {
+    guardarSesion(sesion);
+    const usuario = sesion.usuario;
     document.getElementById('nombre-usuario').textContent = usuario;
+    document.getElementById('rol-usuario').textContent = sesion.rolDescripcion;
     document.getElementById('avatar-usuario').textContent = usuario.charAt(0) || '?';
     document.getElementById('saludo').textContent = saludo();
     document.getElementById('vista-login').hidden = true;
@@ -45,9 +49,9 @@ async function iniciarSesion(e) {
     const error = document.getElementById('login-error');
     error.textContent = '';
     try {
-        await api.post('/auth/login', { usuario: form.usuario.value, contrasena: form.contrasena.value });
+        const sesion = await api.post('/auth/login', { usuario: form.usuario.value, contrasena: form.contrasena.value });
         form.contrasena.value = '';
-        mostrarApp(form.usuario.value.trim());
+        mostrarApp(sesion);
     } catch (err) {
         error.textContent = err.message;
     }
@@ -56,6 +60,7 @@ async function iniciarSesion(e) {
 async function cerrarSesion() {
     await api.post('/auth/logout').catch(() => {});
     limpiarSeleccion();
+    cerrarSesionLocal();
     mostrarLogin();
 }
 
@@ -69,5 +74,5 @@ document.getElementById('menu').addEventListener('click', (e) => {
 
 // Al cargar: si ya hay sesión, entra directo.
 api.get('/auth/sesion')
-    .then(r => mostrarApp(r.mensaje))
+    .then(mostrarApp)
     .catch(() => mostrarLogin());

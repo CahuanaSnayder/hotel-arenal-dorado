@@ -1,5 +1,6 @@
 package controller;
 
+import security.Permisos.Modulo;
 import model.Huesped;
 import service.HuespedService;
 
@@ -11,23 +12,23 @@ public class HuespedController extends ControladorBase {
 
     private final HuespedService service;
 
-    public HuespedController(HuespedService service, MensajeOperacion mensajes) {
-        super(mensajes);
+    public HuespedController(HuespedService service, ContextoSesion contexto) {
+        super(contexto);
         this.service = service;
     }
 
     public boolean registrar(String nombre, String documento, String email, String telefono) {
-        return ejecutar(() -> service.registrar(nombre, documento, email, telefono),
+        return modificar(Modulo.HUESPEDES, () -> service.registrar(nombre, documento, email, telefono),
                 "Huésped registrado correctamente.");
     }
 
     public boolean actualizar(int id, String nombre, String documento, String email, String telefono) {
-        return ejecutar(() -> service.actualizar(id, nombre, documento, email, telefono),
+        return modificar(Modulo.HUESPEDES, () -> service.actualizar(id, nombre, documento, email, telefono),
                 "Huésped actualizado correctamente.");
     }
 
     public boolean eliminar(int id) {
-        return ejecutar(() -> service.eliminar(id), "Huésped eliminado correctamente.");
+        return modificar(Modulo.HUESPEDES, () -> service.eliminar(id), "Huésped eliminado correctamente.");
     }
 
     public List<Huesped> listar() {

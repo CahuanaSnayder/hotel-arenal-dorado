@@ -1,5 +1,6 @@
 package controller;
 
+import security.Permisos.Modulo;
 import model.ConsumoServicio;
 import model.Reserva;
 import patterns.structural.facade.ReservaFacade;
@@ -16,13 +17,13 @@ public class ReservaController extends ControladorBase {
 
     private final ReservaFacade facade;
 
-    public ReservaController(ReservaFacade facade, MensajeOperacion mensajes) {
-        super(mensajes);
+    public ReservaController(ReservaFacade facade, ContextoSesion contexto) {
+        super(contexto);
         this.facade = facade;
     }
 
     public boolean registrar(int idHuesped, int idHabitacion, LocalDate ingreso, LocalDate salida, String temporada) {
-        return ejecutar(() -> {
+        return modificar(Modulo.RESERVAS, () -> {
             Reserva reserva = facade.registrarReserva(idHuesped, idHabitacion, ingreso, salida, temporada);
             informar("Reserva #" + reserva.getIdReserva() + " registrada. Hospedaje: S/ "
                     + reserva.getCostoHospedaje().toPlainString());
@@ -31,29 +32,29 @@ public class ReservaController extends ControladorBase {
     }
 
     public boolean confirmar(int idReserva) {
-        return ejecutar(() -> {
+        return modificar(Modulo.RESERVAS, () -> {
             informar("Reserva confirmada. Pago aprobado: " + facade.confirmarReserva(idReserva));
             return true;
         }, null);
     }
 
     public boolean checkIn(int idReserva) {
-        return ejecutar(() -> facade.registrarCheckIn(idReserva), "Check-in registrado correctamente.");
+        return modificar(Modulo.RESERVAS, () -> facade.registrarCheckIn(idReserva), "Check-in registrado correctamente.");
     }
 
     public boolean checkOut(int idReserva) {
-        return ejecutar(() -> {
+        return modificar(Modulo.RESERVAS, () -> {
             informar("Check-out registrado. Cobro de servicios: " + facade.registrarCheckOut(idReserva));
             return true;
         }, null);
     }
 
     public boolean cancelar(int idReserva) {
-        return ejecutar(() -> facade.cancelarReserva(idReserva), "Reserva cancelada correctamente.");
+        return modificar(Modulo.RESERVAS, () -> facade.cancelarReserva(idReserva), "Reserva cancelada correctamente.");
     }
 
     public boolean eliminar(int idReserva) {
-        return ejecutar(() -> facade.eliminarReserva(idReserva), "Reserva eliminada correctamente.");
+        return modificar(Modulo.RESERVAS, () -> facade.eliminarReserva(idReserva), "Reserva eliminada correctamente.");
     }
 
     public List<Reserva> listar() {
@@ -69,12 +70,12 @@ public class ReservaController extends ControladorBase {
     }
 
     public boolean agregarConsumo(int idReserva, int idServicio, int cantidad) {
-        return ejecutar(() -> facade.agregarConsumo(idReserva, idServicio, cantidad),
+        return modificar(Modulo.RESERVAS, () -> facade.agregarConsumo(idReserva, idServicio, cantidad),
                 "Servicio agregado y total recalculado.");
     }
 
     public boolean eliminarConsumo(int idConsumo) {
-        return ejecutar(() -> facade.eliminarConsumo(idConsumo), "Servicio retirado y total recalculado.");
+        return modificar(Modulo.RESERVAS, () -> facade.eliminarConsumo(idConsumo), "Servicio retirado y total recalculado.");
     }
 
     public List<ConsumoServicio> listarConsumos(int idReserva) {

@@ -1,5 +1,6 @@
 package controller;
 
+import security.Permisos.Modulo;
 import model.Habitacion;
 import service.HabitacionService;
 
@@ -12,23 +13,23 @@ public class HabitacionController extends ControladorBase {
 
     private final HabitacionService service;
 
-    public HabitacionController(HabitacionService service, MensajeOperacion mensajes) {
-        super(mensajes);
+    public HabitacionController(HabitacionService service, ContextoSesion contexto) {
+        super(contexto);
         this.service = service;
     }
 
     public boolean registrar(String numero, String tipo, int capacidad, BigDecimal precio) {
-        return ejecutar(() -> service.registrar(numero, tipo, capacidad, precio),
+        return modificar(Modulo.HABITACIONES, () -> service.registrar(numero, tipo, capacidad, precio),
                 "Habitación registrada correctamente.");
     }
 
     public boolean actualizar(int id, String numero, String tipo, int capacidad, BigDecimal precio) {
-        return ejecutar(() -> service.actualizar(id, numero, tipo, capacidad, precio),
+        return modificar(Modulo.HABITACIONES, () -> service.actualizar(id, numero, tipo, capacidad, precio),
                 "Habitación actualizada correctamente.");
     }
 
     public boolean eliminar(int id) {
-        return ejecutar(() -> service.eliminar(id), "Habitación eliminada correctamente.");
+        return modificar(Modulo.HABITACIONES, () -> service.eliminar(id), "Habitación eliminada correctamente.");
     }
 
     public List<Habitacion> listar() {

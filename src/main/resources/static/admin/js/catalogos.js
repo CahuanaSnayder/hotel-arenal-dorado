@@ -3,10 +3,11 @@
 
 import { api } from './api.js';
 import { el, soles, aviso, accion, tabla, encabezado, contenido, abrirFormulario } from './ui.js';
+import { puede } from './sesion.js';
 
 const catalogos = {
     huespedes: {
-        titulo: 'Huéspedes', descripcion: 'Registro de clientes del hotel.', singular: 'huésped', nuevo: 'Nuevo', este: 'este', ruta: '/huespedes', id: 'idHuesped',
+        modulo: 'HUESPEDES', titulo: 'Huéspedes', descripcion: 'Registro de clientes del hotel.', singular: 'huésped', nuevo: 'Nuevo', este: 'este', ruta: '/huespedes', id: 'idHuesped',
         campos: () => [
             { nombre: 'nombre', etiqueta: 'Nombre completo' },
             { nombre: 'documento', etiqueta: 'Documento (8–15 caracteres)' },
@@ -22,7 +23,7 @@ const catalogos = {
         ],
     },
     habitaciones: {
-        titulo: 'Habitaciones', descripcion: 'Inventario de habitaciones y tarifas por noche.', singular: 'habitación', nuevo: 'Nueva', este: 'esta', ruta: '/habitaciones', id: 'idHabitacion',
+        modulo: 'HABITACIONES', titulo: 'Habitaciones', descripcion: 'Inventario de habitaciones y tarifas por noche.', singular: 'habitación', nuevo: 'Nueva', este: 'esta', ruta: '/habitaciones', id: 'idHabitacion',
         campos: async () => [
             { nombre: 'numero', etiqueta: 'Número' },
             { nombre: 'tipo', etiqueta: 'Tipo', tipo: 'select', opciones: await api.get('/habitaciones/tipos') },
@@ -38,7 +39,7 @@ const catalogos = {
         ],
     },
     servicios: {
-        titulo: 'Servicios adicionales', descripcion: 'Spa, desayunos, tours y más para cobrar en la estadía.', singular: 'servicio', nuevo: 'Nuevo', este: 'este', ruta: '/servicios', id: 'idServicio',
+        modulo: 'SERVICIOS', titulo: 'Servicios adicionales', descripcion: 'Spa, desayunos, tours y más para cobrar en la estadía.', singular: 'servicio', nuevo: 'Nuevo', este: 'este', ruta: '/servicios', id: 'idServicio',
         campos: () => [
             { nombre: 'nombre', etiqueta: 'Nombre' },
             { nombre: 'precio', etiqueta: 'Precio (S/)', tipo: 'number', paso: '0.01', min: 0 },
@@ -74,19 +75,22 @@ export async function vistaCatalogo(clave) {
     const cfg = catalogos[clave];
     const recargar = () => vistaCatalogo(clave);
     const registros = await api.get(cfg.ruta);
+    const editable = puede(cfg.modulo);
 
-    const columnas = [...cfg.columnas, {
+    const columnas = editable ? [...cfg.columnas, {
         titulo: 'Acciones', acciones: true, valor: r => [
             el('button', { class: 'btn chico', onclick: () => editar(cfg, r, recargar) }, 'Editar'),
             el('button', { class: 'btn chico peligro', onclick: () => eliminar(cfg, r, recargar) }, 'Eliminar'),
         ],
-    }];
+    }] : cfg.columnas;
+
+    const boton = editable
+        ? el('button', { class: 'btn primario', onclick: () => editar(cfg, null, recargar) },
+            '+ ' + cfg.nuevo + ' ' + cfg.singular)
+        : el('span', { class: 'solo-lectura' }, 'Solo lectura para su rol');
 
     contenido().replaceChildren(
-        encabezado(cfg.titulo,
-            el('button', { class: 'btn primario', onclick: () => editar(cfg, null, recargar) },
-                '+ ' + cfg.nuevo + ' ' + cfg.singular),
-            registros.length + ' registrados · ' + cfg.descripcion),
+        encabezado(cfg.titulo, boton, registros.length + ' registrados · ' + cfg.descripcion),
         el('div', { class: 'tarjeta' }, tabla(columnas, registros))
     );
 }

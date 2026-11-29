@@ -7,6 +7,7 @@ import patterns.structural.facade.ReservaFacade;
 import service.AuthService;
 import service.HabitacionService;
 import service.HuespedService;
+import service.ReservaOnlineService;
 import service.ServicioHotelService;
 
 import org.springframework.context.annotation.Bean;
@@ -31,4 +32,5 @@ public class AplicacionConfig {
     @Bean ServicioHotelService servicioHotelService(ContenedorDependencias c) { return c.servicioHotelService(); }
     @Bean ReservaFacade reservaFacade(ContenedorDependencias c) { return c.reservaFacade(); }
     @Bean ReporteFactory reporteFactory(ContenedorDependencias c) { return c.reporteFactory(); }
+    @Bean ReservaOnlineService reservaOnlineService(ContenedorDependencias c) { return c.reservaOnlineService(); }
 }

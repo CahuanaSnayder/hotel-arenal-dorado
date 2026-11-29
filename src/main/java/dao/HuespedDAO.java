@@ -19,10 +19,15 @@ public class HuespedDAO extends DaoBase implements HuespedRepository {
 
     @Override
     public boolean registrar(Huesped h) {
-        return actualizar(error("No se pudo registrar el huésped.")
+        Integer id = insertar(error("No se pudo registrar el huésped.")
                         .siDuplicado("Ya existe un huésped con ese documento o correo."),
                 "INSERT INTO huespedes(nombre,documento,email,telefono,fecha_registro) VALUES(?,?,?,?,?)",
                 h.getNombre(), h.getDocumento(), h.getEmail(), h.getTelefono(), h.getFechaRegistro());
+        if (id == null) {
+            return false;
+        }
+        h.setIdHuesped(id);
+        return true;
     }
 
     @Override
@@ -35,6 +40,12 @@ public class HuespedDAO extends DaoBase implements HuespedRepository {
     public Huesped buscarPorId(int idHuesped) {
         return consultarUno(error("No se pudo buscar el huésped."), this::mapear,
                 "SELECT " + COLUMNAS + " FROM huespedes WHERE id_huesped=?", idHuesped);
+    }
+
+    @Override
+    public Huesped buscarPorDocumento(String documento) {
+        return consultarUno(error("No se pudo buscar el huésped."), this::mapear,
+                "SELECT " + COLUMNAS + " FROM huespedes WHERE documento=?", documento);
     }
 
     @Override

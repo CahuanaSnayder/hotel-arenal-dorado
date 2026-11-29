@@ -6,6 +6,7 @@ export function el(etiqueta, atributos = {}, ...hijos) {
     for (const [clave, valor] of Object.entries(atributos)) {
         if (valor === undefined || valor === null || valor === false) continue;
         if (clave === 'class') nodo.className = valor;
+        else if (clave === 'style') Object.assign(nodo.style, valor); // CSSOM: permitido por la CSP
         else if (clave.startsWith('on')) nodo.addEventListener(clave.slice(2), valor);
         else nodo.setAttribute(clave, valor === true ? '' : valor);
     }

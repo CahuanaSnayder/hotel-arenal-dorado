@@ -20,6 +20,14 @@ public final class ConexionPostgres {
     private static final String PASSWORD = obtenerConfiguracion(
             "db.password", "DB_PASSWORD", "admin");
 
+    private static final int TAMANO_POOL = Integer.parseInt(obtenerConfiguracion(
+            "db.pool", "DB_POOL", "10"));
+    private static final long ESPERA_MAXIMA_MS = 5_000;
+
+    /** Object Pool: reutiliza las conexiones en lugar de abrir una nueva por consulta. */
+    private final PoolConexiones pool = new PoolConexiones(
+            () -> DriverManager.getConnection(URL, USER, PASSWORD), TAMANO_POOL, ESPERA_MAXIMA_MS);
+
     private ConexionPostgres() {
     }
 
@@ -31,8 +39,9 @@ public final class ConexionPostgres {
         return Holder.INSTANCIA;
     }
 
+    /** Entrega una conexión del pool; al cerrarla (try-with-resources) vuelve al pool. */
     public Connection conectar() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        return pool.obtener();
     }
 
     public void probarConexion() {

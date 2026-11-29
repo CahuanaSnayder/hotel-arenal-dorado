@@ -9,6 +9,7 @@ import dao.UsuarioDAO;
 import patterns.behavioral.observer.AuditoriaReservaObserver;
 import patterns.behavioral.observer.NotificacionHuespedObserver;
 import patterns.behavioral.observer.ReservaEventManager;
+import patterns.behavioral.strategy.CalendarioTemporadas;
 import patterns.behavioral.strategy.TarifaSelector;
 import patterns.creational.factory.ReporteFactory;
 import patterns.structural.adapter.PagoExternoAdapter;
@@ -23,7 +24,10 @@ import repository.UsuarioRepository;
 import service.AuthService;
 import service.HabitacionService;
 import service.HuespedService;
+import service.ReservaOnlineService;
 import service.ServicioHotelService;
+
+import java.time.Clock;
 
 /**
  * Composition Root único del sistema: arma una sola vez el grafo de objetos
@@ -41,6 +45,7 @@ public final class ContenedorDependencias {
     private final ServicioHotelService servicioHotelService;
     private final ReservaFacade reservaFacade;
     private final ReporteFactory reporteFactory;
+    private final ReservaOnlineService reservaOnlineService;
 
     public ContenedorDependencias(UsuarioRepository usuarios,
                                   HuespedRepository huespedes,
@@ -52,13 +57,16 @@ public final class ContenedorDependencias {
         eventos.suscribir(new AuditoriaReservaObserver());
         eventos.suscribir(new NotificacionHuespedObserver(huespedes));
 
+        TarifaSelector tarifas = new TarifaSelector();
         this.reservaFacade = new ReservaFacade(huespedes, habitaciones, servicios, reservas, consumos,
-                new TarifaSelector(), new PagoExternoAdapter(new ServicioPagoExterno()), eventos);
+                tarifas, new PagoExternoAdapter(new ServicioPagoExterno()), eventos);
         this.authService = new AuthService(usuarios);
         this.huespedService = new HuespedService(huespedes);
         this.habitacionService = new HabitacionService(habitaciones);
         this.servicioHotelService = new ServicioHotelService(servicios);
         this.reporteFactory = new ReporteFactory(huespedes, habitaciones, reservas);
+        this.reservaOnlineService = new ReservaOnlineService(habitaciones, huespedes, huespedService,
+                reservaFacade, tarifas, new CalendarioTemporadas(), Clock.systemDefaultZone());
     }
 
     /** Contenedor con los DAO de PostgreSQL; la conexión se inyecta en cada DAO. */
@@ -94,5 +102,9 @@ public final class ContenedorDependencias {
 
     public ReporteFactory reporteFactory() {
         return reporteFactory;
+    }
+
+    public ReservaOnlineService reservaOnlineService() {
+        return reservaOnlineService;
     }
 }

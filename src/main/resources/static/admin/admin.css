@@ -35,6 +35,8 @@ body {
 }
 
 [hidden] { display: none !important; }
+.svg-oculto { position: absolute; width: 0; height: 0; overflow: hidden; }
+a { color: var(--dorado-oscuro); }
 
 h1, h2, h3 { font-family: var(--fuente-titulo); font-weight: 700; letter-spacing: -.01em; }
 
@@ -224,6 +226,9 @@ input:focus, select:focus {
 .usuario-datos { display: grid; line-height: 1.15; }
 .usuario-datos small { color: #93a6bd; font-size: 11px; }
 .usuario-datos span { font-weight: 600; }
+.usuario-datos .rol { color: var(--dorado); font-weight: 600; }
+.kpi-texto { flex: 1; min-width: 0; }
+.solo-lectura { color: var(--texto-suave); font-size: 13px; font-style: italic; }
 
 .contenido {
     width: 100%;
@@ -430,7 +435,7 @@ dialog h2 { margin: 0; font-size: 22px; }
     .hero-sol { width: 200px; height: 200px; }
     .hero-puntos { display: none; }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
     .barra { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 8px; }
     .menu { order: 3; flex-basis: 100%; }
     .menu button.activo::after { bottom: -4px; }

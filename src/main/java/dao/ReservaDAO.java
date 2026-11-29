@@ -15,22 +15,39 @@ public class ReservaDAO extends DaoBase implements ReservaRepository {
     private static final String COLUMNAS = "id_reserva,id_huesped,id_habitacion,fecha_ingreso,"
             + "fecha_salida,temporada,costo_hospedaje,total,estado,fecha_registro";
 
+    private static final String CRUCE = "SELECT 1 FROM reservas WHERE id_habitacion=? "
+            + "AND estado IN ('PENDIENTE','CONFIRMADA','EN_CURSO') "
+            + "AND fecha_ingreso < ? AND fecha_salida > ? LIMIT 1";
+
     public ReservaDAO(ConexionPostgres conexion) {
         super(conexion);
     }
 
+    /**
+     * Transacción: bloquea la fila de la habitación (FOR UPDATE), verifica que siga libre e inserta.
+     * Si dos personas reservan la misma habitación a la vez, la segunda espera el bloqueo,
+     * ve el cruce y recibe false: nunca hay doble reserva.
+     */
     @Override
     public boolean registrar(Reserva r) {
-        Integer id = insertar(error("No se pudo registrar la reserva."),
-                "INSERT INTO reservas(id_huesped,id_habitacion,fecha_ingreso,fecha_salida,"
-                        + "temporada,costo_hospedaje,total,estado,fecha_registro) VALUES(?,?,?,?,?,?,?,?,?)",
-                r.getIdHuesped(), r.getIdHabitacion(), r.getFechaIngreso(), r.getFechaSalida(),
-                r.getTemporada(), r.getCostoHospedaje(), r.getTotal(), r.getEstado(), r.getFechaRegistro());
-        if (id == null) {
-            return false;
-        }
-        r.setIdReserva(id);
-        return true;
+        return enTransaccion(error("No se pudo registrar la reserva."), con -> {
+            boolean habitacionExiste = !consultarLista(con, rs -> rs.getInt(1),
+                    "SELECT id_habitacion FROM habitaciones WHERE id_habitacion=? FOR UPDATE",
+                    r.getIdHabitacion()).isEmpty();
+            if (!habitacionExiste || !consultarLista(con, rs -> rs.getInt(1), CRUCE,
+                    r.getIdHabitacion(), r.getFechaSalida(), r.getFechaIngreso()).isEmpty()) {
+                return false;
+            }
+            Integer id = insertar(con, "INSERT INTO reservas(id_huesped,id_habitacion,fecha_ingreso,fecha_salida,"
+                            + "temporada,costo_hospedaje,total,estado,fecha_registro) VALUES(?,?,?,?,?,?,?,?,?)",
+                    r.getIdHuesped(), r.getIdHabitacion(), r.getFechaIngreso(), r.getFechaSalida(),
+                    r.getTemporada(), r.getCostoHospedaje(), r.getTotal(), r.getEstado(), r.getFechaRegistro());
+            if (id == null) {
+                return false;
+            }
+            r.setIdReserva(id);
+            return true;
+        });
     }
 
     @Override
@@ -66,10 +83,7 @@ public class ReservaDAO extends DaoBase implements ReservaRepository {
     @Override
     public boolean existeCruce(int idHabitacion, LocalDate ingreso, LocalDate salida) {
         return existe(error("No se pudo verificar la disponibilidad de la habitación."),
-                "SELECT 1 FROM reservas WHERE id_habitacion=? "
-                        + "AND estado IN ('PENDIENTE','CONFIRMADA','EN_CURSO') "
-                        + "AND fecha_ingreso < ? AND fecha_salida > ? LIMIT 1",
-                idHabitacion, salida, ingreso);
+                CRUCE, idHabitacion, salida, ingreso);
     }
 
     private Reserva mapear(ResultSet rs) throws SQLException {

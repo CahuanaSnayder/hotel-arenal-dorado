@@ -9,7 +9,8 @@ export function alExpirarSesion(manejador) {
 }
 
 async function pedir(metodo, ruta, cuerpo) {
-    const opciones = { method: metodo, headers: {}, credentials: 'same-origin' };
+    // X-Requested-With: el servidor rechaza las peticiones que modifican datos sin esta cabecera (CSRF).
+    const opciones = { method: metodo, headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' };
     if (cuerpo !== undefined) {
         opciones.headers['Content-Type'] = 'application/json';
         opciones.body = JSON.stringify(cuerpo);

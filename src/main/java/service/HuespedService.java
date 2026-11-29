@@ -21,11 +21,16 @@ public class HuespedService {
     }
 
     public boolean registrar(String nombre, String documento, String email, String telefono) {
+        return registrarYObtener(nombre, documento, email, telefono) != null;
+    }
+
+    /** Registra el huésped y lo devuelve con su id; null si la base no lo insertó. */
+    public Huesped registrarYObtener(String nombre, String documento, String email, String telefono) {
         validar(nombre, documento, email, telefono);
         Huesped huesped = new Huesped();
         completar(huesped, nombre, documento, email, telefono);
         huesped.setFechaRegistro(LocalDate.now());
-        return repository.registrar(huesped);
+        return repository.registrar(huesped) ? huesped : null;
     }
 
     public boolean actualizar(int id, String nombre, String documento, String email, String telefono) {
@@ -58,7 +63,8 @@ public class HuespedService {
         huesped.setTelefono(telefono == null ? "" : telefono.trim());
     }
 
-    private void validar(String nombre, String documento, String email, String telefono) {
+    /** Reglas de los datos del huésped (también las usa la reserva online). */
+    public void validar(String nombre, String documento, String email, String telefono) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del huésped es obligatorio.");
         }

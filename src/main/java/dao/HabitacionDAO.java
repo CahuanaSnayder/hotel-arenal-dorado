@@ -6,6 +6,7 @@ import repository.HabitacionRepository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Implementación PostgreSQL del contrato HabitacionRepository. */
@@ -50,6 +51,21 @@ public class HabitacionDAO extends DaoBase implements HabitacionRepository {
         return actualizar(error("No se pudo eliminar la habitación.")
                         .siReferenciado("No se puede eliminar la habitación porque tiene reservas registradas."),
                 "DELETE FROM habitaciones WHERE id_habitacion=?", idHabitacion);
+    }
+
+    /**
+     * Una sola consulta con NOT EXISTS en lugar de revisar habitación por habitación
+     * (evita N+1 consultas). Usa el índice idx_reservas_habitacion_fechas.
+     */
+    @Override
+    public List<Habitacion> listarDisponibles(LocalDate ingreso, LocalDate salida, int capacidadMinima) {
+        return consultarLista(error("No se pudo consultar la disponibilidad."), this::mapear,
+                "SELECT " + COLUMNAS + " FROM habitaciones h WHERE h.capacidad >= ? AND NOT EXISTS ("
+                        + "SELECT 1 FROM reservas r WHERE r.id_habitacion = h.id_habitacion "
+                        + "AND r.estado IN ('PENDIENTE','CONFIRMADA','EN_CURSO') "
+                        + "AND r.fecha_ingreso < ? AND r.fecha_salida > ?) "
+                        + "ORDER BY h.precio_noche, h.numero",
+                capacidadMinima, salida, ingreso);
     }
 
     private Habitacion mapear(ResultSet rs) throws SQLException {

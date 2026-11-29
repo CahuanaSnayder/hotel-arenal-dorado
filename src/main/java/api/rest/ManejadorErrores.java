@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -36,12 +37,19 @@ public class ManejadorErrores {
         return respuesta(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
+    /** Bloqueo por demasiados intentos (login o API pública). */
+    @ExceptionHandler(SecurityException.class)
+    ResponseEntity<Mensaje> demasiadosIntentos(SecurityException e) {
+        return respuesta(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    }
+
     @ExceptionHandler(OperacionFallidaException.class)
     ResponseEntity<Mensaje> operacionFallida(OperacionFallidaException e) {
         return respuesta(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class})
     ResponseEntity<Mensaje> datosInvalidos() {
         return respuesta(HttpStatus.BAD_REQUEST, "Los datos enviados no tienen un formato válido.");
     }

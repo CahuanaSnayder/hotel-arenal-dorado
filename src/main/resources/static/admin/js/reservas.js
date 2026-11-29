@@ -2,6 +2,7 @@
 
 import { api } from './api.js';
 import { el, soles, aviso, accion, tabla, encabezado, contenido, abrirFormulario, saludo, icono } from './ui.js';
+import { puede } from './sesion.js';
 
 /** Acciones permitidas según el estado de la reserva (refleja las clases Estado*). */
 const accionesPorEstado = {
@@ -100,8 +101,11 @@ const fabricaBotones = {
     'consumos': id => el('button', { class: 'btn chico', onclick: () => seleccionar(id) }, 'Consumos'),
 };
 
+/** Botones según el estado (patrón State) y el rol: sin permiso solo se pueden ver los consumos. */
 function botonesDeAccion(reserva) {
-    return (accionesPorEstado[reserva.estado] || []).map(a => fabricaBotones[a](reserva.idReserva));
+    const acciones = accionesPorEstado[reserva.estado] || [];
+    const permitidas = puede('RESERVAS') ? acciones : acciones.filter(a => a === 'consumos');
+    return permitidas.map(a => fabricaBotones[a](reserva.idReserva));
 }
 
 // ---------- Tabla de reservas ----------
@@ -137,7 +141,7 @@ function bienvenida() {
 function kpi(iconoSvg, valor, etiqueta, extra) {
     return el('div', { class: 'kpi' },
         el('div', { class: 'kpi-icono' }, iconoSvg),
-        el('div', { style: 'flex:1' },
+        el('div', { class: 'kpi-texto' },
             el('div', { class: 'kpi-valor' }, valor),
             el('div', { class: 'kpi-etiqueta' }, etiqueta),
             extra));
@@ -156,7 +160,7 @@ function indicadores({ reservas, habitaciones }) {
         kpi(icono('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c0-4 4-7 8-7s8 3 8 7'), enCurso.length, 'Huéspedes alojados'),
         kpi(icono('M3 18V8', 'M3 14h18v4', 'M21 18v-6a3 3 0 0 0-3-3h-7v5'), ocupacion + ' %',
             `Ocupación (${ocupadas} de ${habitaciones.length} hab.)`,
-            el('div', { class: 'barra-ocupacion' }, el('span', { style: `width:${ocupacion}%` }))),
+            el('div', { class: 'barra-ocupacion' }, el('span', { style: { width: ocupacion + '%' } }))),
         kpi(icono('M12 2v20', 'M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'), soles(ingresos), 'Ingresos confirmados'));
 }
 
@@ -169,7 +173,9 @@ export async function vistaReservas() {
         bienvenida(),
         indicadores(datos),
         encabezado('Reservas',
-            el('button', { class: 'btn dorado', onclick: () => nuevaReserva(datos) }, '+ Nueva reserva'),
+            puede('RESERVAS')
+                ? el('button', { class: 'btn dorado', onclick: () => nuevaReserva(datos) }, '+ Nueva reserva')
+                : el('span', { class: 'solo-lectura' }, 'Solo lectura para su rol'),
             'Ciclo de vida con el patrón State: pendiente → confirmada → en curso → finalizada.'),
         el('div', { class: 'tarjeta' },
             tabla(columnasReservas(datos), datos.reservas, 'Aún no hay reservas registradas.')),
@@ -216,7 +222,7 @@ function formularioConsumo(reserva, servicios) {
 
 async function panelDeConsumos(reserva, servicios) {
     const consumos = await api.get(`/reservas/${reserva.idReserva}/consumos`);
-    const editable = reserva.estado === 'CONFIRMADA' || reserva.estado === 'EN_CURSO';
+    const editable = puede('RESERVAS') && (reserva.estado === 'CONFIRMADA' || reserva.estado === 'EN_CURSO');
 
     return el('div', { class: 'tarjeta' },
         el('div', { class: 'tarjeta-cuerpo' },

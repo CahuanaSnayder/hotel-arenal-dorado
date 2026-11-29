@@ -81,7 +81,9 @@ public class ReservaFacade {
         reserva.calcularHospedaje(habitacion.getPrecioNoche(), tarifa);
 
         if (!reservaRepository.registrar(reserva)) {
-            throw new IllegalStateException("No se pudo registrar la reserva.");
+            // Otra persona tomó la habitación entre la verificación y el registro.
+            throw new IllegalStateException("La habitación " + habitacion.getNumero()
+                    + " acaba de ser reservada en esas fechas. Elija otra habitación.");
         }
         eventos.notificar(reserva, "Reserva registrada por " + reserva.calcularNoches()
                 + " noche(s) en temporada " + tarifa.getTemporada());

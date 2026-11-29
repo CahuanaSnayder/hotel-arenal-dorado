@@ -1,5 +1,6 @@
 package controller;
 
+import security.Permisos.Modulo;
 import model.Servicio;
 import service.ServicioHotelService;
 
@@ -12,21 +13,21 @@ public class ServicioController extends ControladorBase {
 
     private final ServicioHotelService service;
 
-    public ServicioController(ServicioHotelService service, MensajeOperacion mensajes) {
-        super(mensajes);
+    public ServicioController(ServicioHotelService service, ContextoSesion contexto) {
+        super(contexto);
         this.service = service;
     }
 
     public boolean registrar(String nombre, BigDecimal precio) {
-        return ejecutar(() -> service.registrar(nombre, precio), "Servicio registrado correctamente.");
+        return modificar(Modulo.SERVICIOS, () -> service.registrar(nombre, precio), "Servicio registrado correctamente.");
     }
 
     public boolean actualizar(int id, String nombre, BigDecimal precio) {
-        return ejecutar(() -> service.actualizar(id, nombre, precio), "Servicio actualizado correctamente.");
+        return modificar(Modulo.SERVICIOS, () -> service.actualizar(id, nombre, precio), "Servicio actualizado correctamente.");
     }
 
     public boolean eliminar(int id) {
-        return ejecutar(() -> service.eliminar(id), "Servicio eliminado correctamente.");
+        return modificar(Modulo.SERVICIOS, () -> service.eliminar(id), "Servicio eliminado correctamente.");
     }
 
     public List<Servicio> listar() {

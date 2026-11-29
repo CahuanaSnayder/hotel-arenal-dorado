@@ -41,13 +41,15 @@ public class MenuPrincipal extends JFrame {
         JButton btnSalir = new JButton("Cerrar sesión");
         UIEstilos.estilizarBotonPeligro(btnSalir);
         btnSalir.addActionListener(e -> {
+            controller.auth().cerrarSesion();
             new FrmLogin(controller).setVisible(true);
             dispose();
         });
         opciones.add(btnSalir);
         add(opciones, BorderLayout.CENTER);
 
-        JLabel pie = new JLabel("Usuario conectado: " + usuario, SwingConstants.CENTER);
+        JLabel pie = new JLabel("Usuario conectado: " + usuario + " · Rol: "
+                + (controller.getRol() == null ? "-" : controller.getRol().getDescripcion()), SwingConstants.CENTER);
         pie.setFont(UIEstilos.FUENTE_SUBTITULO);
         pie.setForeground(UIEstilos.COLOR_TEXTO_SUAVE);
         pie.setBorder(new EmptyBorder(0, 0, 12, 0));

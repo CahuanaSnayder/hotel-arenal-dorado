@@ -22,6 +22,25 @@ import repository.HuespedRepository;
 import repository.ReservaRepository;
 import repository.ServicioRepository;
 import util.PasswordUtil;
+import config.PoolConexiones;
+import model.Usuario;
+import patterns.behavioral.strategy.CalendarioTemporadas;
+import repository.UsuarioRepository;
+import security.LimitadorIntentos;
+import security.Permisos;
+import security.Permisos.Modulo;
+import security.Rol;
+import service.AuthService;
+import service.HuespedService;
+import service.ReservaOnlineService;
+
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,8 +65,14 @@ public class PruebasLogica {
         probarCruceDeFechas();
         probarReportes();
         probarContrasenas();
+        probarPermisos();
+        probarLimitador();
+        probarBloqueoLogin();
+        probarCalendario();
+        probarReservaOnline();
+        probarPoolConexiones();
         System.out.println("PRUEBAS OK: Singleton, Builder, Factory Method, Adapter, Facade, "
-                + "Observer, State, Strategy, GRASP y validaciones.");
+                + "Observer, State, Strategy, Object Pool, Template Method, GRASP, seguridad y validaciones.");
     }
 
     private static void probarSingleton() {
@@ -168,6 +193,143 @@ public class PruebasLogica {
         verificar(!PasswordUtil.verificar("otra", hash), "Una contraseña incorrecta no debe validar.");
     }
 
+    // ---------- Seguridad ----------
+
+    private static void probarPermisos() {
+        verificar(Permisos.puedeModificar(Rol.ADMIN, Modulo.HABITACIONES), "ADMIN puede modificar todo.");
+        verificar(Permisos.puedeModificar(Rol.RECEPCION, Modulo.RESERVAS)
+                        && !Permisos.puedeModificar(Rol.RECEPCION, Modulo.HABITACIONES),
+                "RECEPCION gestiona reservas pero no cambia habitaciones ni precios.");
+        verificar(Permisos.puedeModificar(Rol.GERENCIA, Modulo.SERVICIOS)
+                        && !Permisos.puedeModificar(Rol.GERENCIA, Modulo.RESERVAS),
+                "GERENCIA gestiona catálogos pero no opera reservas.");
+        verificar(Permisos.modificables(Rol.CONSULTA).isEmpty(), "CONSULTA no puede modificar nada.");
+        verificar(Rol.desde("desconocido") == Rol.CONSULTA, "Un rol desconocido recibe el mínimo de permisos.");
+    }
+
+    private static void probarLimitador() {
+        RelojManual reloj = new RelojManual();
+        LimitadorIntentos limitador = new LimitadorIntentos(3, Duration.ofMinutes(5), reloj);
+        verificar(limitador.intentar("ip") && limitador.intentar("ip") && limitador.intentar("ip"),
+                "El limitador permite hasta el máximo de intentos.");
+        verificar(!limitador.intentar("ip"), "El limitador bloquea al superar el máximo.");
+        verificar(limitador.intentar("otra-ip"), "El bloqueo es independiente por clave.");
+        reloj.avanzar(Duration.ofMinutes(6));
+        verificar(limitador.intentar("ip"), "El bloqueo se levanta al pasar la ventana de tiempo.");
+    }
+
+    private static void probarBloqueoLogin() {
+        Usuario admin = new Usuario(1, "admin", PasswordUtil.hash("secreta"), Rol.ADMIN);
+        UsuarioRepository repo = new UsuarioRepository() {
+            public Usuario buscarPorUsuario(String u) { return "admin".equals(u) ? admin : null; }
+            public boolean actualizarContrasena(int id, String hash) { return true; }
+        };
+        AuthService auth = new AuthService(repo);
+        verificar(auth.iniciarSesion("admin", "secreta", "pc1").getRol() == Rol.ADMIN,
+                "El login correcto devuelve el usuario con su rol.");
+        for (int i = 0; i < AuthService.MAX_INTENTOS; i++) {
+            try {
+                auth.iniciarSesion("admin", "mala", "pc1");
+            } catch (IllegalArgumentException esperado) {
+                // contraseña incorrecta
+            }
+        }
+        try {
+            auth.iniciarSesion("admin", "secreta", "pc1");
+            throw new AssertionError("Tras 5 fallos el usuario debe quedar bloqueado.");
+        } catch (SecurityException esperado) {
+            verificar(true, "Tras " + AuthService.MAX_INTENTOS + " fallos se bloquea el login (fuerza bruta).");
+        }
+        verificar(auth.iniciarSesion("admin", "secreta", "pc2") != null,
+                "El bloqueo es por usuario y origen: otra PC no queda bloqueada.");
+        esperarError(() -> auth.iniciarSesion("noexiste", "x", "pc3"),
+                "Un usuario inexistente recibe el mismo error genérico.");
+    }
+
+    private static void probarCalendario() {
+        CalendarioTemporadas c = new CalendarioTemporadas();
+        verificar("ALTA".equals(c.temporadaPara(LocalDate.of(2027, 2, 10)))
+                        && "BAJA".equals(c.temporadaPara(LocalDate.of(2027, 6, 1)))
+                        && "REGULAR".equals(c.temporadaPara(LocalDate.of(2027, 4, 1))),
+                "El calendario asigna la temporada según el mes de ingreso.");
+    }
+
+    private static void probarReservaOnline() {
+        Memoria memoria = new Memoria();
+        Clock reloj = Clock.fixed(HOY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        ReservaOnlineService online = new ReservaOnlineService(memoria.habitaciones, memoria.huespedes,
+                new HuespedService(memoria.huespedes), memoria.facade((r, m, c) -> "OK"),
+                new TarifaSelector(), new CalendarioTemporadas(), reloj);
+
+        var disponibilidad = online.consultar(HOY.plusDays(10), HOY.plusDays(12), 2);
+        verificar(disponibilidad.noches() == 2 && disponibilidad.opciones().size() == 1,
+                "La web pública lista las habitaciones disponibles con su precio.");
+        esperarError(() -> online.consultar(HOY.minusDays(1), HOY.plusDays(1), 1),
+                "No se aceptan reservas con fecha pasada.");
+        esperarError(() -> online.consultar(HOY, HOY.plusDays(40), 1),
+                "No se aceptan estadías de más de 30 noches.");
+        verificar(online.consultar(HOY, HOY.plusDays(2), 3).opciones().isEmpty(),
+                "No se ofrece una habitación con menos capacidad que los huéspedes.");
+
+        Reserva r = online.reservar(new ReservaOnlineService.Solicitud(1, HOY.plusDays(10), HOY.plusDays(12), 2,
+                "Ana Torres", "70112233", "ana@correo.com", "999888777"));
+        verificar("PENDIENTE".equals(r.getEstado()), "La reserva web queda PENDIENTE hasta que recepción la confirme.");
+        esperarError(() -> online.reservar(new ReservaOnlineService.Solicitud(1, HOY.plusDays(20), HOY.plusDays(21), 1,
+                        "Intruso", "45879632", "otro@correo.com", "")),
+                "Nadie puede reservar a nombre de otro huésped sin su correo registrado.");
+    }
+
+    private static void probarPoolConexiones() {
+        AtomicInteger fisicas = new AtomicInteger();
+        PoolConexiones pool = new PoolConexiones(() -> conexionFalsa(fisicas), 2, 200);
+        try {
+            for (int i = 0; i < 5; i++) {
+                try (Connection c = pool.obtener()) {
+                    c.getAutoCommit();
+                }
+            }
+            verificar(fisicas.get() == 1, "Object Pool: 5 consultas seguidas reutilizan 1 sola conexión física.");
+            Connection a = pool.obtener();
+            Connection b = pool.obtener();
+            esperarError(() -> {
+                try {
+                    pool.obtener();
+                } catch (java.sql.SQLException e) {
+                    throw new IllegalStateException(e);
+                }
+            }, "Object Pool: con el pool lleno, la siguiente petición espera y falla de forma controlada.");
+            a.close();
+            b.close();
+            verificar(pool.libres() == 2, "Object Pool: al cerrar, las conexiones vuelven al pool.");
+        } catch (java.sql.SQLException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Conexión de mentira para probar el pool sin PostgreSQL. */
+    private static Connection conexionFalsa(AtomicInteger contador) {
+        contador.incrementAndGet();
+        boolean[] cerrada = {false};
+        return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class}, (proxy, metodo, args) -> switch (metodo.getName()) {
+                    case "isValid" -> !cerrada[0];
+                    case "isClosed" -> cerrada[0];
+                    case "getAutoCommit" -> true;
+                    case "close" -> { cerrada[0] = true; yield null; }
+                    default -> null;
+                });
+    }
+
+    /** Reloj que se puede adelantar a mano en las pruebas. */
+    private static final class RelojManual extends Clock {
+        private Instant ahora = Instant.parse("2026-11-01T10:00:00Z");
+
+        void avanzar(Duration d) { ahora = ahora.plus(d); }
+        @Override public ZoneId getZone() { return ZoneId.of("UTC"); }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return ahora; }
+    }
+
     // ---------- Utilidades ----------
 
     private static void verificar(boolean condicion, String mensaje) {
@@ -202,7 +364,16 @@ public class PruebasLogica {
         }
 
         final HuespedRepository huespedes = new HuespedRepository() {
-            public boolean registrar(Huesped h) { datosHuespedes.put(h.getIdHuesped(), h); return true; }
+            public boolean registrar(Huesped h) {
+                if (h.getIdHuesped() == 0) {
+                    h.setIdHuesped(datosHuespedes.size() + 1);
+                }
+                datosHuespedes.put(h.getIdHuesped(), h);
+                return true;
+            }
+            public Huesped buscarPorDocumento(String doc) {
+                return datosHuespedes.values().stream().filter(h -> h.getDocumento().equals(doc)).findFirst().orElse(null);
+            }
             public List<Huesped> listar() { return new ArrayList<>(datosHuespedes.values()); }
             public Huesped buscarPorId(int id) { return datosHuespedes.get(id); }
             public boolean actualizar(Huesped h) { return datosHuespedes.put(h.getIdHuesped(), h) != null; }
@@ -215,6 +386,12 @@ public class PruebasLogica {
             public Habitacion buscarPorId(int id) { return datosHabitaciones.get(id); }
             public boolean actualizar(Habitacion h) { return datosHabitaciones.put(h.getIdHabitacion(), h) != null; }
             public boolean eliminar(int id) { return datosHabitaciones.remove(id) != null; }
+            public List<Habitacion> listarDisponibles(LocalDate ingreso, LocalDate salida, int capacidad) {
+                return datosHabitaciones.values().stream()
+                        .filter(h -> h.getCapacidad() >= capacidad)
+                        .filter(h -> !reservas.existeCruce(h.getIdHabitacion(), ingreso, salida))
+                        .toList();
+            }
         };
 
         final ServicioRepository servicios = new ServicioRepository() {
@@ -227,6 +404,9 @@ public class PruebasLogica {
 
         final ReservaRepository reservas = new ReservaRepository() {
             public boolean registrar(Reserva r) {
+                if (existeCruce(r.getIdHabitacion(), r.getFechaIngreso(), r.getFechaSalida())) {
+                    return false;
+                }
                 r.setIdReserva(datosReservas.size() + 1);
                 datosReservas.put(r.getIdReserva(), r);
                 return true;
