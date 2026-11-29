@@ -47,25 +47,31 @@ const sumarDias = (iso, dias) => {
 };
 
 const TIPOS = {
-    SIMPLE: { nombre: 'Simple', icono: '🛏️', extras: ['Cama de 1½ plazas', 'Escritorio', 'Wi-Fi'] },
-    DOBLE: { nombre: 'Doble', icono: '🛌', extras: ['2 camas', 'TV cable', 'Wi-Fi'] },
-    MATRIMONIAL: { nombre: 'Matrimonial', icono: '💛', extras: ['Cama King', 'Balcón', 'Frigobar'] },
-    SUITE: { nombre: 'Suite', icono: '👑', extras: ['Sala privada', 'Jacuzzi', 'Vista a las dunas'] },
+    SIMPLE: {
+        nombre: 'Simple',
+        descripcion: 'Un refugio sereno para el viajero que llega solo.',
+        extras: ['Cama de 1½ plazas', 'Escritorio', 'Wi-Fi'],
+    },
+    DOBLE: {
+        nombre: 'Doble',
+        descripcion: 'Amplitud y descanso para compartir el viaje.',
+        extras: ['Dos camas', 'TV cable', 'Wi-Fi'],
+    },
+    MATRIMONIAL: {
+        nombre: 'Matrimonial',
+        descripcion: 'Pensada para dos, con balcón hacia el atardecer.',
+        extras: ['Cama King', 'Balcón', 'Frigobar'],
+    },
+    SUITE: {
+        nombre: 'Suite',
+        descripcion: 'Nuestro espacio más exclusivo, frente a las dunas.',
+        extras: ['Sala privada', 'Jacuzzi', 'Vista a las dunas'],
+    },
 };
-const tipoInfo = (tipo) => TIPOS[tipo] || { nombre: tipo, icono: '🏨', extras: ['Wi-Fi'] };
+const tipoInfo = (tipo) => TIPOS[tipo] || { nombre: tipo, descripcion: '', extras: ['Wi-Fi'] };
 
-const TEMPORADAS = { BAJA: 'Temporada baja (−15 %)', REGULAR: 'Temporada regular', ALTA: 'Temporada alta (+25 %)' };
-
-function iconoServicio(nombre) {
-    const n = nombre.toLowerCase();
-    if (n.includes('desayuno') || n.includes('cena') || n.includes('almuerzo')) return '☕';
-    if (n.includes('spa') || n.includes('masaje')) return '💆';
-    if (n.includes('lavand')) return '👕';
-    if (n.includes('tour') || n.includes('excurs')) return '🗺️';
-    if (n.includes('traslado') || n.includes('transporte') || n.includes('aeropuerto')) return '🚐';
-    if (n.includes('piscina')) return '🏊';
-    return '✨';
-}
+const TEMPORADAS = { BAJA: 'Temporada baja · −15 %', REGULAR: 'Temporada regular', ALTA: 'Temporada alta · +25 %' };
+const dosDigitos = (n) => String(n).padStart(2, '0');
 
 // ---------- Navegación y efectos ----------
 
@@ -130,9 +136,19 @@ async function cargarHabitaciones() {
     }
 }
 
-function tarjetaTipo(g) {
-    const info = tipoInfo(g.tipo);
-    const boton = el('button', 'btn contorno', 'Ver fechas');
+/** Fila editorial común para el catálogo y los resultados de disponibilidad. */
+function fila(numero, info, detalle, precio, boton) {
+    return el('article', 'fila',
+        el('span', 'fila-num', dosDigitos(numero)),
+        el('div', 'fila-titulo', el('h3', null, info.nombre), el('p', 'fila-detalle', detalle)),
+        el('div', 'fila-cuerpo',
+            info.descripcion ? el('p', 'fila-descripcion', info.descripcion) : null,
+            el('ul', 'fila-extras', info.extras.map(x => el('li', null, x)))),
+        el('div', 'fila-precio', ...precio, boton));
+}
+
+function tarjetaTipo(g, i) {
+    const boton = el('button', 'btn enlace', 'Ver fechas');
     boton.type = 'button';
     boton.addEventListener('click', () => {
         const selector = document.querySelector('.buscador select[name=huespedes]');
@@ -140,26 +156,20 @@ function tarjetaTipo(g) {
         document.getElementById('reservar').scrollIntoView({ behavior: 'smooth', block: 'center' });
         document.querySelector('.buscador input[name=ingreso]').focus({ preventScroll: true });
     });
-    return el('article', 'habitacion tipo-' + g.tipo,
-        el('div', 'hab-imagen',
-            el('span', null, info.icono),
-            el('small', 'hab-etiqueta', g.cantidad + (g.cantidad === 1 ? ' habitación' : ' habitaciones'))),
-        el('div', 'hab-cuerpo',
-            el('h3', null, info.nombre),
-            el('p', 'hab-detalle', 'Hasta ' + g.capacidad + (g.capacidad === 1 ? ' persona' : ' personas')),
-            el('ul', 'hab-extras', info.extras.map(x => el('li', null, x))),
-            el('div', 'hab-precio',
-                el('span', null, el('small', null, 'desde '), el('b', null, soles(g.desde)), el('small', null, ' / noche')),
-                boton)));
+    const detalle = `Hasta ${g.capacidad} ${g.capacidad === 1 ? 'huésped' : 'huéspedes'} · `
+        + `${g.cantidad} ${g.cantidad === 1 ? 'habitación' : 'habitaciones'}`;
+    return fila(i + 1, tipoInfo(g.tipo), detalle,
+        [el('small', null, 'Desde'), el('b', null, soles(g.desde)), el('small', null, 'por noche')], boton);
 }
 
 async function cargarServicios() {
     const contenedor = document.getElementById('lista-servicios');
     try {
         const servicios = await api.get('/servicios');
-        const tarjetas = servicios.map(s => el('div', 'servicio',
-            el('span', 'servicio-icono', iconoServicio(s.nombre)),
-            el('div', null, el('h3', null, s.nombre), el('p', null, soles(s.precio)))));
+        const tarjetas = servicios.map((s, i) => el('div', 'servicio',
+            el('span', 'servicio-num', dosDigitos(i + 1)),
+            el('h3', null, s.nombre),
+            el('p', null, 'Tarifa', el('b', null, soles(s.precio)))));
         contenedor.replaceChildren(...(tarjetas.length ? tarjetas : [el('p', 'cargando', 'Consulte nuestros servicios en recepción.')]));
         animarAlAparecer(...tarjetas);
     } catch (e) {
@@ -208,7 +218,7 @@ function iniciarBuscador() {
             error.textContent = err.message;
         } finally {
             boton.disabled = false;
-            boton.textContent = 'Ver disponibilidad';
+            boton.textContent = 'Consultar disponibilidad';
         }
     });
 }
@@ -226,30 +236,24 @@ async function buscar() {
         : 'Sin disponibilidad para esas fechas';
     const detalle = document.getElementById('resultados-detalle');
     detalle.replaceChildren(
-        `${fechaLarga(b.ingreso)} → ${fechaLarga(b.salida)} · ${d.noches} ${d.noches === 1 ? 'noche' : 'noches'} · `
-        + `${b.huespedes} ${b.huespedes === 1 ? 'persona' : 'personas'}`,
+        el('span', null, `${fechaLarga(b.ingreso)} — ${fechaLarga(b.salida)} · ${d.noches} ${d.noches === 1 ? 'noche' : 'noches'} · `
+            + `${b.huespedes} ${b.huespedes === 1 ? 'huésped' : 'huéspedes'}`),
         el('span', 'temporada-pastilla', TEMPORADAS[d.temporada] || d.temporada));
 
-    const tarjetas = d.opciones.map(o => tarjetaOpcion(o, d));
+    const tarjetas = d.opciones.map((o, i) => tarjetaOpcion(o, d, i));
     lista.replaceChildren(...(tarjetas.length ? tarjetas
-        : [el('div', 'sin-resultados', 'Todas las habitaciones para esa cantidad de personas están ocupadas. Pruebe con otras fechas.')]));
+        : [el('div', 'sin-resultados', 'No quedan habitaciones para esas fechas y huéspedes. Le sugerimos probar otras fechas.')]));
 }
 
-function tarjetaOpcion(opcion, disponibilidad) {
+function tarjetaOpcion(opcion, disponibilidad, i) {
     const h = opcion.habitacion;
-    const info = tipoInfo(h.tipo);
-    const boton = el('button', 'btn dorado', 'Reservar');
+    const boton = el('button', 'btn oscuro', 'Reservar');
     boton.type = 'button';
     boton.addEventListener('click', () => abrirReserva(opcion, disponibilidad));
-    return el('article', 'habitacion tipo-' + h.tipo,
-        el('div', 'hab-imagen', el('span', null, info.icono), el('small', 'hab-etiqueta', 'Hab. ' + h.numero)),
-        el('div', 'hab-cuerpo',
-            el('h3', null, info.nombre),
-            el('p', 'hab-detalle', `Hasta ${h.capacidad} personas · ${soles(h.precioNoche)} por noche (tarifa base)`),
-            el('ul', 'hab-extras', info.extras.map(x => el('li', null, x))),
-            el('div', 'hab-precio',
-                el('span', null, el('b', null, soles(opcion.total)), el('small', null, ` total · ${disponibilidad.noches} noches`)),
-                boton)));
+    const noches = `${disponibilidad.noches} ${disponibilidad.noches === 1 ? 'noche' : 'noches'}`;
+    return fila(i + 1, tipoInfo(h.tipo),
+        `Habitación ${h.numero} · Hasta ${h.capacidad} huéspedes · ${soles(h.precioNoche)} por noche`,
+        [el('small', null, 'Total'), el('b', null, soles(opcion.total)), el('small', null, noches)], boton);
 }
 
 // ---------- Reserva ----------
@@ -340,6 +344,6 @@ document.getElementById('anio').textContent = String(new Date().getFullYear());
 iniciarNavegacion();
 iniciarBuscador();
 iniciarReserva();
-animarAlAparecer(...document.querySelectorAll('.seccion-cabecera, .experiencia, .temporada, .contacto > *'));
+animarAlAparecer(...document.querySelectorAll('.cabecera, .manifiesto, .cifras > div, .experiencia, .temporada, .contacto > *'));
 cargarHabitaciones();
 cargarServicios();

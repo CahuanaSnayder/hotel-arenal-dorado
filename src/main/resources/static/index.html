@@ -4,126 +4,145 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hotel Arenal Dorado · Ica, Perú</title>
-    <meta name="description" content="Hotel Arenal Dorado en Ica: habitaciones con vista a las dunas, piscina, desayuno buffet y tours a Huacachina, Paracas y Nasca. Reserva en línea.">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='26' r='12' fill='%23d4a24c'/%3E%3Cpath d='M4 52c10-10 20-12 28-8s18 4 28-6v26H4z' fill='%230b1e33'/%3E%3C/svg%3E">
+    <meta name="description" content="Hotel Arenal Dorado en Ica: habitaciones frente a las dunas de Huacachina, servicios a medida y reserva en línea.">
+    <meta name="theme-color" content="#14110e">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2314110e'/%3E%3Ccircle cx='32' cy='34' r='14' fill='none' stroke='%23c9a46a' stroke-width='2.5'/%3E%3Cpath d='M8 42h48' stroke='%23c9a46a' stroke-width='2.5'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 
 <svg class="svg-oculto" aria-hidden="true">
-    <symbol id="logo" viewBox="0 0 64 64">
-        <circle cx="32" cy="26" r="12" fill="currentColor"/>
-        <path d="M2 50c10-9 20-11 29-7s19 4 31-5v26H2z" fill="currentColor" opacity=".55"/>
-        <path d="M2 58c12-7 24-8 34-4s17 3 26-2v12H2z" fill="currentColor" opacity=".85"/>
+    <symbol id="monograma" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-width="1"/>
+        <circle cx="24" cy="27" r="9" fill="none" stroke="currentColor" stroke-width="1"/>
+        <path d="M8 31h32" stroke="currentColor" stroke-width="1"/>
+        <path d="M12 35.5h24" stroke="currentColor" stroke-width="1" opacity=".6"/>
     </symbol>
 </svg>
 
 <!-- ---------- Navegación ---------- -->
 <header class="nav" id="nav">
-    <a class="nav-marca" href="#inicio">
-        <svg><use href="#logo"/></svg>
-        <span>Arenal <b>Dorado</b></span>
+    <a class="marca" href="#inicio" aria-label="Hotel Arenal Dorado, inicio">
+        <svg class="marca-sello"><use href="#monograma"/></svg>
+        <span class="marca-texto">
+            <span class="marca-nombre">Arenal Dorado</span>
+            <span class="marca-lugar">Hotel · Ica</span>
+        </span>
     </a>
-    <nav class="nav-links" id="nav-links">
+    <nav class="nav-links" id="nav-links" aria-label="Secciones">
+        <a href="#hotel">El hotel</a>
         <a href="#habitaciones">Habitaciones</a>
         <a href="#servicios">Servicios</a>
         <a href="#experiencias">Experiencias</a>
         <a href="#temporadas">Tarifas</a>
         <a href="#contacto">Contacto</a>
     </nav>
-    <a class="btn dorado nav-cta" href="#reservar">Reservar</a>
-    <button class="nav-menu" id="nav-menu" aria-label="Abrir menú" aria-expanded="false">
-        <span></span><span></span><span></span>
+    <a class="btn linea-clara nav-cta" href="#reservar">Reservar</a>
+    <button class="nav-menu" id="nav-menu" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span>
     </button>
 </header>
 
 <!-- ---------- Portada ---------- -->
-<section class="hero" id="inicio">
-    <div class="hero-cielo">
-        <span class="estrella e1"></span><span class="estrella e2"></span><span class="estrella e3"></span>
-        <span class="estrella e4"></span><span class="estrella e5"></span>
-        <div class="hero-sol"></div>
-    </div>
-    <svg class="hero-dunas" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-        <path class="duna d1" d="M0 190C220 120 380 110 560 150s330 70 520 15 360-45 360-45v200H0z"/>
-        <path class="duna d2" d="M0 240c240-70 420-60 600-15s360 45 560-10 280-30 280-30v135H0z"/>
-        <path class="duna d3" d="M0 285c260-45 470-35 680 0s420 20 760-25v60H0z"/>
+<section class="portada" id="inicio">
+    <div class="portada-luz" aria-hidden="true"></div>
+    <span class="portada-sol" aria-hidden="true"></span>
+    <svg class="portada-horizonte" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
+        <path class="trazo t1" d="M0 170C180 120 330 112 520 140s360 52 560 6 260-40 360-34"/>
+        <path class="trazo t2" d="M0 205c230-52 430-48 640-16s400 34 560-6 240-26 240-26"/>
+        <path class="trazo t3" d="M0 238c270-30 500-26 720 0s450 16 720-14"/>
     </svg>
 
-    <div class="hero-contenido">
-        <p class="hero-etiqueta">Ica · Perú · Frente a las dunas de Huacachina</p>
-        <h1>Donde el desierto<br>se encuentra con el <em>descanso</em></h1>
-        <p class="hero-sub">Atardeceres dorados, noches estrelladas y el oasis a cinco minutos. Tu escapada perfecta empieza aquí.</p>
-
-        <form class="buscador" id="reservar" novalidate>
-            <label>Llegada
-                <input type="date" name="ingreso" required>
-            </label>
-            <label>Salida
-                <input type="date" name="salida" required>
-            </label>
-            <label>Huéspedes
-                <select name="huespedes">
-                    <option value="1">1 persona</option>
-                    <option value="2" selected>2 personas</option>
-                    <option value="3">3 personas</option>
-                    <option value="4">4 personas</option>
-                    <option value="5">5 personas</option>
-                    <option value="6">6 personas</option>
-                </select>
-            </label>
-            <button type="submit" class="btn dorado grande">Ver disponibilidad</button>
-        </form>
-        <p class="buscador-error" id="buscador-error" role="alert"></p>
+    <div class="portada-contenido">
+        <p class="portada-etiqueta"><span class="estrellas" aria-label="Cinco estrellas">★★★★★</span> Ica · Perú</p>
+        <h1>El silencio del desierto,<br><em>hecho hotel.</em></h1>
+        <p class="portada-sub">Frente a las dunas de Huacachina. Atardeceres dorados, cielos limpios y un servicio que se adelanta a cada detalle.</p>
     </div>
+
+    <form class="buscador" id="reservar" novalidate aria-label="Consultar disponibilidad">
+        <label class="campo-buscador">
+            <span>Llegada</span>
+            <input type="date" name="ingreso" required>
+        </label>
+        <label class="campo-buscador">
+            <span>Salida</span>
+            <input type="date" name="salida" required>
+        </label>
+        <label class="campo-buscador">
+            <span>Huéspedes</span>
+            <select name="huespedes">
+                <option value="1">1 adulto</option>
+                <option value="2" selected>2 adultos</option>
+                <option value="3">3 adultos</option>
+                <option value="4">4 adultos</option>
+                <option value="5">5 adultos</option>
+                <option value="6">6 adultos</option>
+            </select>
+        </label>
+        <button type="submit" class="btn oro">Consultar disponibilidad</button>
+    </form>
+    <p class="buscador-error" id="buscador-error" role="alert"></p>
+
+    <a class="portada-bajar" href="#hotel" aria-label="Bajar a la siguiente sección"><span></span></a>
 </section>
 
 <!-- ---------- Resultados de disponibilidad ---------- -->
 <section class="seccion resultados" id="resultados" hidden>
     <div class="contenedor">
-        <div class="seccion-cabecera">
-            <p class="sobretitulo">Disponibilidad</p>
-            <h2 id="resultados-titulo">Habitaciones disponibles</h2>
-            <p id="resultados-detalle" class="seccion-texto"></p>
+        <div class="cabecera cabecera-fila">
+            <div>
+                <p class="sobretitulo">Disponibilidad</p>
+                <h2 id="resultados-titulo">Habitaciones disponibles</h2>
+            </div>
+            <p id="resultados-detalle" class="resultados-detalle"></p>
         </div>
-        <div class="grilla-resultados" id="lista-resultados"></div>
+        <div class="lista-filas" id="lista-resultados"></div>
     </div>
 </section>
 
-<!-- ---------- Cifras ---------- -->
-<section class="cifras">
-    <div class="contenedor cifras-grilla">
-        <div><b>5 min</b><span>del oasis de Huacachina</span></div>
-        <div><b>24 h</b><span>recepción y seguridad</span></div>
-        <div><b>4</b><span>tipos de habitación</span></div>
-        <div><b>100 %</b><span>reserva en línea segura</span></div>
+<!-- ---------- El hotel ---------- -->
+<section class="seccion" id="hotel">
+    <div class="contenedor manifiesto">
+        <p class="sobretitulo">El hotel</p>
+        <p class="manifiesto-texto">Un refugio de pocas habitaciones y mucho espacio, pensado para quienes viajan sin prisa. Aquí el lujo es el <em>tiempo</em>, la calma y la atención a cada detalle.</p>
+        <span class="filete" aria-hidden="true"></span>
+    </div>
+    <div class="contenedor cifras">
+        <div><b>5</b><span>minutos del oasis<br>de Huacachina</span></div>
+        <div><b>24</b><span>horas de recepción<br>y seguridad</span></div>
+        <div><b>4</b><span>categorías de<br>habitación</span></div>
+        <div><b>0</b><span>cargos ocultos<br>en su reserva</span></div>
     </div>
 </section>
 
 <!-- ---------- Habitaciones ---------- -->
-<section class="seccion" id="habitaciones">
+<section class="seccion seccion-marfil" id="habitaciones">
     <div class="contenedor">
-        <div class="seccion-cabecera">
-            <p class="sobretitulo">Habitaciones</p>
-            <h2>Un refugio para cada viaje</h2>
-            <p class="seccion-texto">Desde una escapada en solitario hasta unas vacaciones en familia. Todas con aire acondicionado, Wi-Fi y desayuno disponible.</p>
+        <div class="cabecera cabecera-fila">
+            <div>
+                <p class="sobretitulo">Habitaciones</p>
+                <h2>Espacios para <em>quedarse</em></h2>
+            </div>
+            <p class="cabecera-texto">Aire acondicionado, ropa de cama de algodón y Wi-Fi en todas las categorías. Elija la suya y consulte las fechas.</p>
         </div>
-        <div class="grilla-habitaciones" id="lista-habitaciones">
+        <div class="lista-filas" id="lista-habitaciones">
             <p class="cargando">Cargando habitaciones…</p>
         </div>
     </div>
 </section>
 
 <!-- ---------- Servicios ---------- -->
-<section class="seccion seccion-arena" id="servicios">
+<section class="seccion seccion-tinta" id="servicios">
     <div class="contenedor">
-        <div class="seccion-cabecera">
-            <p class="sobretitulo">Servicios</p>
-            <h2>Todo para que solo te preocupes por disfrutar</h2>
-            <p class="seccion-texto">Agrégalos durante tu estadía desde recepción; se suman a tu cuenta y pagas al hacer check-out.</p>
+        <div class="cabecera cabecera-fila">
+            <div>
+                <p class="sobretitulo">Servicios</p>
+                <h2>Atención <em>a medida</em></h2>
+            </div>
+            <p class="cabecera-texto">Solicítelos en recepción durante su estadía. Se suman a su cuenta y se pagan al hacer check-out.</p>
         </div>
         <div class="grilla-servicios" id="lista-servicios">
             <p class="cargando">Cargando servicios…</p>
@@ -134,58 +153,59 @@
 <!-- ---------- Experiencias ---------- -->
 <section class="seccion" id="experiencias">
     <div class="contenedor">
-        <div class="seccion-cabecera">
+        <div class="cabecera centrada">
             <p class="sobretitulo">Experiencias</p>
-            <h2>Ica es para vivirla</h2>
+            <h2>Ica, <em>sin prisa</em></h2>
+            <p class="cabecera-texto">Nuestro concierge organiza cada salida con guías locales de confianza.</p>
         </div>
         <div class="grilla-experiencias">
-            <article class="experiencia exp-dunas">
-                <span class="exp-icono">🏜️</span>
-                <h3>Tubulares y sandboard</h3>
-                <p>Recorre las dunas de Huacachina al atardecer y deslízate por la arena.</p>
+            <article class="experiencia">
+                <span class="numeral">I</span>
+                <h3>Dunas al atardecer</h3>
+                <p>Tubulares y sandboard en Huacachina, con el desierto encendido en dorado.</p>
             </article>
-            <article class="experiencia exp-vino">
-                <span class="exp-icono">🍇</span>
+            <article class="experiencia">
+                <span class="numeral">II</span>
                 <h3>Ruta del pisco</h3>
-                <p>Visita bodegas tradicionales y prueba el pisco y los vinos de la región.</p>
+                <p>Bodegas tradicionales, catas guiadas y los vinos que hicieron famosa a la región.</p>
             </article>
-            <article class="experiencia exp-mar">
-                <span class="exp-icono">🌊</span>
-                <h3>Paracas e islas Ballestas</h3>
-                <p>Lobos marinos, pingüinos de Humboldt y paisajes donde el desierto toca el mar.</p>
+            <article class="experiencia">
+                <span class="numeral">III</span>
+                <h3>Paracas y Ballestas</h3>
+                <p>Lobos marinos y pingüinos de Humboldt donde el desierto se encuentra con el mar.</p>
             </article>
-            <article class="experiencia exp-nasca">
-                <span class="exp-icono">🛩️</span>
+            <article class="experiencia">
+                <span class="numeral">IV</span>
                 <h3>Líneas de Nasca</h3>
-                <p>Sobrevuela uno de los grandes misterios del mundo antiguo.</p>
+                <p>Un sobrevuelo sobre uno de los grandes misterios del mundo antiguo.</p>
             </article>
         </div>
     </div>
 </section>
 
 <!-- ---------- Temporadas ---------- -->
-<section class="seccion seccion-noche" id="temporadas">
+<section class="seccion seccion-marfil" id="temporadas">
     <div class="contenedor">
-        <div class="seccion-cabecera">
+        <div class="cabecera centrada">
             <p class="sobretitulo">Tarifas</p>
-            <h2>Precios según la temporada</h2>
-            <p class="seccion-texto">El precio se calcula automáticamente con la fecha de llegada. Sin cargos ocultos.</p>
+            <h2>Una tarifa para <em>cada estación</em></h2>
+            <p class="cabecera-texto">El precio se calcula solo según su fecha de llegada.</p>
         </div>
         <div class="grilla-temporadas">
-            <div class="temporada t-baja">
-                <span class="t-pastilla">−15 %</span>
-                <h3>Temporada baja</h3>
-                <p>Mayo, junio, septiembre y octubre</p>
+            <div class="temporada">
+                <p class="temporada-nombre">Temporada baja</p>
+                <p class="temporada-valor">−15<small>%</small></p>
+                <p class="temporada-meses">Mayo · Junio · Septiembre · Octubre</p>
             </div>
-            <div class="temporada t-regular">
-                <span class="t-pastilla">Tarifa base</span>
-                <h3>Temporada regular</h3>
-                <p>Abril, agosto y noviembre</p>
+            <div class="temporada">
+                <p class="temporada-nombre">Temporada regular</p>
+                <p class="temporada-valor">Base</p>
+                <p class="temporada-meses">Abril · Agosto · Noviembre</p>
             </div>
-            <div class="temporada t-alta">
-                <span class="t-pastilla">+25 %</span>
-                <h3>Temporada alta</h3>
-                <p>Diciembre a marzo (incluye la Vendimia) y julio</p>
+            <div class="temporada destacada">
+                <p class="temporada-nombre">Temporada alta</p>
+                <p class="temporada-valor">+25<small>%</small></p>
+                <p class="temporada-meses">Diciembre a marzo · Julio</p>
             </div>
         </div>
     </div>
@@ -196,31 +216,43 @@
     <div class="contenedor contacto">
         <div>
             <p class="sobretitulo">Contacto</p>
-            <h2>Te esperamos en Ica</h2>
-            <p class="seccion-texto">A cinco minutos del oasis de Huacachina y a cuatro horas de Lima por la Panamericana Sur.</p>
-            <ul class="contacto-lista">
-                <li><span>📍</span> Ica, Perú · Zona de Huacachina</li>
-                <li><span>🕑</span> Check-in desde las 14:00 · Check-out hasta las 12:00</li>
-                <li><span>🛎️</span> Recepción atendida las 24 horas</li>
-                <li><span>🔒</span> Tus datos viajan protegidos y solo se usan para tu reserva</li>
-            </ul>
+            <h2>Le esperamos <em>en Ica</em></h2>
+            <dl class="datos">
+                <div><dt>Dirección</dt><dd>Zona de Huacachina, Ica, Perú</dd></div>
+                <div><dt>Llegada</dt><dd>Check-in desde las 14:00</dd></div>
+                <div><dt>Salida</dt><dd>Check-out hasta las 12:00</dd></div>
+                <div><dt>Recepción</dt><dd>Atendida las 24 horas</dd></div>
+                <div><dt>Privacidad</dt><dd>Sus datos viajan cifrados y solo se usan para su reserva</dd></div>
+            </dl>
         </div>
-        <div class="contacto-tarjeta">
-            <h3>¿Listo para tu escapada?</h3>
-            <p>Elige tus fechas, revisa la disponibilidad al instante y recibe tu código de reserva.</p>
-            <a class="btn dorado grande" href="#reservar">Reservar ahora</a>
+        <div class="invitacion">
+            <svg class="invitacion-sello" aria-hidden="true"><use href="#monograma"/></svg>
+            <h3>Su escapada <em>comienza aquí</em></h3>
+            <p>Elija sus fechas, vea la disponibilidad al instante y reciba su código de reserva. No cobramos nada hasta confirmar.</p>
+            <a class="btn oro" href="#reservar">Reservar ahora</a>
         </div>
     </div>
 </section>
 
 <footer class="pie">
     <div class="contenedor pie-grilla">
-        <div class="nav-marca">
-            <svg><use href="#logo"/></svg>
-            <span>Arenal <b>Dorado</b></span>
+        <div class="marca pie-marca">
+            <svg class="marca-sello"><use href="#monograma"/></svg>
+            <span class="marca-texto">
+                <span class="marca-nombre">Arenal Dorado</span>
+                <span class="marca-lugar">Hotel · Ica</span>
+            </span>
         </div>
-        <p>© <span id="anio"></span> Hotel Arenal Dorado · Proyecto de Diseño de Patrones</p>
+        <nav class="pie-links" aria-label="Pie de página">
+            <a href="#habitaciones">Habitaciones</a>
+            <a href="#servicios">Servicios</a>
+            <a href="#temporadas">Tarifas</a>
+            <a href="#contacto">Contacto</a>
+        </nav>
         <a href="/admin/" class="pie-admin">Acceso del personal</a>
+    </div>
+    <div class="contenedor pie-legal">
+        <p>© <span id="anio"></span> Hotel Arenal Dorado · Proyecto del curso Diseño de Patrones</p>
     </div>
 </footer>
 
@@ -229,7 +261,7 @@
     <form id="form-reserva" class="form-reserva" novalidate>
         <button type="button" class="cerrar" id="cerrar-reserva" aria-label="Cerrar">×</button>
         <div id="paso-datos">
-            <p class="sobretitulo">Completa tu reserva</p>
+            <p class="sobretitulo">Complete su reserva</p>
             <h2 id="reserva-titulo">Habitación</h2>
             <div class="resumen" id="reserva-resumen"></div>
             <div class="campos">
@@ -251,15 +283,16 @@
                 </label>
             </div>
             <p class="error" id="reserva-error" role="alert"></p>
-            <button type="submit" class="btn dorado grande ancho" id="btn-confirmar">Confirmar reserva</button>
-            <p class="nota">No cobramos nada ahora. Recepción te contactará para confirmar y realizar el pago.</p>
+            <button type="submit" class="btn oscuro ancho" id="btn-confirmar">Confirmar reserva</button>
+            <p class="nota">No cobramos nada ahora. Recepción le contactará para confirmar y realizar el pago.</p>
         </div>
         <div id="paso-exito" hidden>
-            <div class="exito-icono">✓</div>
-            <h2>¡Reserva recibida!</h2>
+            <svg class="exito-sello" aria-hidden="true"><use href="#monograma"/></svg>
+            <p class="sobretitulo">Reserva recibida</p>
+            <h2>Gracias por elegirnos</h2>
             <p class="codigo" id="reserva-codigo"></p>
             <p id="reserva-mensaje"></p>
-            <button type="button" class="btn dorado grande ancho" id="btn-listo">Listo</button>
+            <button type="button" class="btn oscuro ancho" id="btn-listo">Listo</button>
         </div>
     </form>
 </dialog>
