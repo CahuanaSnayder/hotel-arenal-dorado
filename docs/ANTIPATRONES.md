@@ -25,15 +25,17 @@ Identificar los antipatrones de desarrollo de software presentes en el proyecto.
 
 ## 3. Resumen de hallazgos
 
-| # | Antipatrón | Ubicación | Severidad |
-|---|---|---|---|
-| 1 | God Object | `controller/SistemaController.java` | Media |
-| 2 | Poltergeist | `controller/ReservaController.java` | Baja |
-| 3 | Lava Flow (código muerto) | `view/MenuPrincipal.java` | Baja |
-| 4 | Copiar y pegar | `api/config/AplicacionConfig.java` y `SistemaController` | Media |
-| 5 | Copiar y pegar | Los 6 DAO (`dao/*.java`) | Media |
-| 6 | Spaghetti Code | `resources/static/app.js` | Baja |
-| 7 | Singletonitis (caso límite) | `config/ConexionPostgres.java` y los DAO | Baja |
+| # | Antipatrón | Ubicación | Severidad | Estado |
+|---|---|---|---|---|
+| 1 | God Object | `controller/SistemaController.java` | Media | ✅ Corregido |
+| 2 | Poltergeist | `controller/ReservaController.java` | Baja | ✅ Corregido |
+| 3 | Lava Flow (código muerto) | `view/MenuPrincipal.java` | Baja | ✅ Corregido |
+| 4 | Copiar y pegar | `api/config/AplicacionConfig.java` y `SistemaController` | Media | ✅ Corregido |
+| 5 | Copiar y pegar | Los 6 DAO (`dao/*.java`) | Media | ✅ Corregido |
+| 6 | Spaghetti Code | `resources/static/app.js` | Baja | ✅ Corregido |
+| 7 | Singletonitis (caso límite) | `config/ConexionPostgres.java` y los DAO | Baja | ✅ Corregido |
+
+> La sección 4 describe cada antipatrón **tal como se encontró**. La sección 5 resume cómo se corrigió cada uno.
 
 ## 4. Detalle de cada antipatrón
 
@@ -127,7 +129,19 @@ try (Connection con = ConexionPostgres.getInstancia().conectar();
 
 **Refactorización propuesta:** inyectar la fuente de conexiones por el constructor del DAO (`new HuespedDAO(conexion)`). Así se mantiene una única instancia, pero la dependencia queda explícita.
 
-## 5. Aspectos positivos
+## 5. Refactorizaciones aplicadas
+
+| # | Antipatrón | Qué se hizo |
+|---|---|---|
+| 1 | God Object | `SistemaController` pasó de 34 métodos a ser un punto de acceso que solo entrega un controlador por módulo: `AuthController`, `HuespedController`, `HabitacionController`, `ServicioController`, `ReservaController` y `ReporteController`. El manejo de errores común quedó en `ControladorBase`. |
+| 2 | Poltergeist | `ReservaController` ya no es un simple reenvío: traduce cada resultado del Facade en un mensaje para la vista (número de reserva, monto cobrado, estado del pago). |
+| 3 | Lava Flow | Se eliminaron el campo sin uso de `MenuPrincipal` y otros restos de código muerto (`ReservaBuilder.conId`, `ReservaEventManager.desuscribir`). |
+| 4 | Configuración duplicada | Nueva clase `config.ContenedorDependencias` (Composition Root único). Arma una sola vez los DAO, los observers, el Facade, los servicios y la fábrica de reportes. `Main` la crea una vez para Swing, y `AplicacionConfig` de Spring solo publica sus piezas como beans. Además, cerrar sesión en Swing ya no reconstruye todo el grafo de objetos. |
+| 5 | Bloques JDBC repetidos | Nueva clase abstracta `dao.DaoBase` con el patrón **Template Method**: `conConexion(...)` define el algoritmo (abrir conexión → ejecutar → cerrar → traducir `SQLException`) y sobre él se construyen `consultarLista`, `consultarUno`, `existe`, `actualizar`, `insertar` y `enTransaccion`. Los mensajes para restricciones UNIQUE y de clave foránea se declaran con `error("...").siDuplicado("...").siReferenciado("...")`. Los 6 DAO ahora solo aportan el SQL, los parámetros y el mapeo de filas; ya no tienen ningún `try/catch` de JDBC. |
+| 6 | Spaghetti Code en `app.js` | El archivo de 476 líneas se dividió en módulos ES dentro de `static/js/`: `api.js` (cliente REST), `ui.js` (utilidades de interfaz), `catalogos.js`, `reservas.js`, `reportes.js` y `main.js` (navegación y sesión). `vistaReservas()` se partió en funciones pequeñas (`cargarDatos`, `nuevaReserva`, `botonesDeAccion`, `columnasReservas`, `panelDeConsumos`, …). Las variables globales quedaron encapsuladas en el módulo que las usa, y `api.js` ya no depende de la interfaz: avisa la expiración de la sesión con un callback (`alExpirarSesion`). |
+| 7 | Dependencia oculta del Singleton | Cada DAO recibe la conexión por su constructor (`new HuespedDAO(conexion)`). `ConexionPostgres.getInstancia()` solo se llama en los dos puntos de arranque (`Main` y `AplicacionConfig`), en lugar de 30 veces. Se mantiene una única instancia, pero la dependencia ya es explícita. |
+
+## 6. Aspectos positivos
 
 El proyecto ya evita varios antipatrones gracias a los patrones aplicados:
 - **Strategy** y **State** eliminan los `if/switch` grandes sobre temporadas y estados de reserva, que son una fuente típica de Spaghetti Code.
@@ -135,6 +149,8 @@ El proyecto ya evita varios antipatrones gracias a los patrones aplicados:
 - El **Facade** concentra el proceso de reserva, de modo que la lógica no queda repartida en las vistas.
 - No hay Lava Flow significativo: no hay código comentado ni tareas pendientes abandonadas.
 
-## 6. Conclusión
+## 7. Conclusión
 
 El sistema no presenta antipatrones graves, pero sí tiene síntomas que conviene corregir antes de que el proyecto crezca. El más importante es el **God Object** en `SistemaController`, que concentra la funcionalidad, el estado y la construcción de objetos. Le siguen la **duplicación de código** (configuración repetida y 32 bloques JDBC copiados). Los demás (Poltergeist, código muerto, Spaghetti en `app.js` y la dependencia oculta del Singleton) son de baja severidad y se corrigen con cambios pequeños. SonarQube for IDE permite detectar varios de estos síntomas de forma automática y continua mientras se programa.
+
+Los siete hallazgos ya fueron corregidos (sección 5). Las refactorizaciones de mayor impacto introdujeron dos patrones nuevos en el proyecto: **Template Method** en `DaoBase` y un **Composition Root** único en `ContenedorDependencias`.

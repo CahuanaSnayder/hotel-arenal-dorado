@@ -1,8 +1,11 @@
 package controller;
 
+import config.ContenedorDependencias;
+
 /**
  * Punto de acceso de la interfaz Swing: crea un controlador por módulo
  * (cada uno con una sola responsabilidad) y comparte el mensaje de la última operación.
+ * Los objetos de negocio vienen del ContenedorDependencias, que se crea una sola vez en Main.
  */
 public class SistemaController {
 
@@ -14,17 +17,13 @@ public class SistemaController {
     private final ReservaController reservas;
     private final ReporteController reportes;
 
-    public SistemaController() {
-        this(Repositorios.postgres());
-    }
-
-    public SistemaController(Repositorios repositorios) {
-        auth = new AuthController(repositorios.usuarios(), mensajes);
-        huespedes = new HuespedController(repositorios.huespedes(), mensajes);
-        habitaciones = new HabitacionController(repositorios.habitaciones(), mensajes);
-        servicios = new ServicioController(repositorios.servicios(), mensajes);
-        reservas = new ReservaController(repositorios, mensajes);
-        reportes = new ReporteController(repositorios, mensajes);
+    public SistemaController(ContenedorDependencias contenedor) {
+        auth = new AuthController(contenedor.authService(), mensajes);
+        huespedes = new HuespedController(contenedor.huespedService(), mensajes);
+        habitaciones = new HabitacionController(contenedor.habitacionService(), mensajes);
+        servicios = new ServicioController(contenedor.servicioHotelService(), mensajes);
+        reservas = new ReservaController(contenedor.reservaFacade(), mensajes);
+        reportes = new ReporteController(contenedor.reporteFactory(), mensajes);
     }
 
     public String getUltimoMensaje() {

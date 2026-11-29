@@ -19,7 +19,7 @@ public class MenuPrincipal extends JFrame {
     private static final long serialVersionUID = 1L;
 
     public MenuPrincipal(SistemaController controller, String usuario) {
-        setTitle("Hotel Oasis Ica - Menú principal");
+        setTitle("Hotel Arenal Dorado - Menú principal");
         setSize(560, 430);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -41,7 +41,7 @@ public class MenuPrincipal extends JFrame {
         JButton btnSalir = new JButton("Cerrar sesión");
         UIEstilos.estilizarBotonPeligro(btnSalir);
         btnSalir.addActionListener(e -> {
-            new FrmLogin().setVisible(true);
+            new FrmLogin(controller).setVisible(true);
             dispose();
         });
         opciones.add(btnSalir);

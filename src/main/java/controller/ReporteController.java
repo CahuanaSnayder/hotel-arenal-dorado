@@ -8,9 +8,9 @@ public class ReporteController extends ControladorBase {
 
     private final ReporteFactory reporteFactory;
 
-    public ReporteController(Repositorios r, MensajeOperacion mensajes) {
+    public ReporteController(ReporteFactory reporteFactory, MensajeOperacion mensajes) {
         super(mensajes);
-        this.reporteFactory = new ReporteFactory(r.huespedes(), r.habitaciones(), r.reservas());
+        this.reporteFactory = reporteFactory;
     }
 
     public String huesped(int idHuesped) {

@@ -2,12 +2,6 @@ package controller;
 
 import model.ConsumoServicio;
 import model.Reserva;
-import patterns.behavioral.observer.AuditoriaReservaObserver;
-import patterns.behavioral.observer.NotificacionHuespedObserver;
-import patterns.behavioral.observer.ReservaEventManager;
-import patterns.behavioral.strategy.TarifaSelector;
-import patterns.structural.adapter.PagoExternoAdapter;
-import patterns.structural.adapter.ServicioPagoExterno;
 import patterns.structural.facade.ReservaFacade;
 
 import java.time.LocalDate;
@@ -22,17 +16,9 @@ public class ReservaController extends ControladorBase {
 
     private final ReservaFacade facade;
 
-    public ReservaController(Repositorios repositorios, MensajeOperacion mensajes) {
+    public ReservaController(ReservaFacade facade, MensajeOperacion mensajes) {
         super(mensajes);
-        this.facade = crearFacade(repositorios);
-    }
-
-    private static ReservaFacade crearFacade(Repositorios r) {
-        ReservaEventManager eventos = new ReservaEventManager();
-        eventos.suscribir(new AuditoriaReservaObserver());
-        eventos.suscribir(new NotificacionHuespedObserver(r.huespedes()));
-        return new ReservaFacade(r.huespedes(), r.habitaciones(), r.servicios(), r.reservas(), r.consumos(),
-                new TarifaSelector(), new PagoExternoAdapter(new ServicioPagoExterno()), eventos);
+        this.facade = facade;
     }
 
     public boolean registrar(int idHuesped, int idHabitacion, LocalDate ingreso, LocalDate salida, String temporada) {

@@ -1,6 +1,5 @@
 package controller;
 
-import repository.UsuarioRepository;
 import service.AuthService;
 
 /** GRASP Controller: inicio de sesión. */
@@ -8,9 +7,9 @@ public class AuthController extends ControladorBase {
 
     private final AuthService authService;
 
-    public AuthController(UsuarioRepository usuarios, MensajeOperacion mensajes) {
+    public AuthController(AuthService authService, MensajeOperacion mensajes) {
         super(mensajes);
-        this.authService = new AuthService(usuarios);
+        this.authService = authService;
     }
 
     public boolean iniciarSesion(String usuario, String contrasena) {

@@ -1,4 +1,4 @@
-# Sistema de Reservas de Hotel 🏨
+# Hotel Arenal Dorado — Sistema de Reservas 🏜️
 
 Proyecto final del curso **Diseño de Patrones**. Aplicación de escritorio en **Java 17 + Swing** con persistencia en **PostgreSQL**, que gestiona huéspedes, habitaciones, servicios adicionales y el ciclo de vida completo de una reserva (registro → pago → check-in → consumos → check-out).
 
@@ -15,8 +15,11 @@ Proyecto final del curso **Diseño de Patrones**. Aplicación de escritorio en *
 | Comportamiento | **Observer** | `ReservaEventManager`, `AuditoriaReservaObserver`, `NotificacionHuespedObserver` | Auditoría y notificación al huésped en cada evento |
 | Comportamiento | **State** | `EstadoReserva` + 5 estados | Pendiente → Confirmada → En curso → Finalizada / Cancelada |
 | Comportamiento | **Strategy** | `TarifaStrategy`, `TarifaTemporadaBaja/Regular/Alta` | Cálculo del hospedaje según temporada (−15 %, 0 %, +25 %) |
+| Comportamiento | **Template Method** | `dao.DaoBase` y los 6 DAO | Algoritmo único de acceso JDBC; cada DAO solo aporta SQL y mapeo |
 
-También se aplican los principios **SOLID** (repositorios como interfaces + inyección por constructor) y **GRASP** (Information Expert, Creator, Controller).
+También se aplican los principios **SOLID** (repositorios como interfaces + inyección por constructor) y **GRASP** (Information Expert, Creator, Controller). El grafo de objetos se arma en un único Composition Root, `config.ContenedorDependencias`, compartido por la versión Swing y la versión web.
+
+El análisis de antipatrones y su corrección está en [docs/ANTIPATRONES.md](docs/ANTIPATRONES.md).
 
 ## Arquitectura
 
@@ -29,7 +32,7 @@ frontend web (HTML/JS) → api ────┘        ↘ patterns (builder, fac
 El sistema tiene dos interfaces que comparten la misma lógica de negocio:
 
 - **Escritorio (Swing):** paquete `view`, se inicia con `Main`.
-- **Web:** el backend es una API REST con Spring Boot (paquete `api`) y el frontend es HTML/CSS/JS sin dependencias (`src/main/resources/static`). Se inicia con `api.WebApplication`.
+- **Web:** el backend es una API REST con Spring Boot (paquete `api`) y el frontend es HTML/CSS/JS sin dependencias, organizado en módulos ES (`src/main/resources/static/js`). Se inicia con `api.WebApplication`.
 
 ### API REST
 
@@ -60,7 +63,19 @@ Todas las rutas (excepto `/api/auth/*`) requieren haber iniciado sesión.
 4. Abrir el proyecto en IntelliJ IDEA / NetBeans como proyecto Maven y ejecutar:
    - `Main` para la versión de escritorio, o
    - `api.WebApplication` (o `mvn spring-boot:run`) para la versión web, y abrir **http://localhost:8080**.
-5. Iniciar sesión con **admin / admin** (la contraseña se convierte a hash PBKDF2 en el primer ingreso).
+5. Iniciar sesión con alguno de los usuarios de la sección siguiente.
+
+## Usuarios
+
+Cuentas de prueba creadas por `database/sistema_reservas_hotel.sql`. Para agregarlas a una base que ya existe, ejecutar solo `database/usuarios.sql`.
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin` | `admin` | Administrador (la contraseña se convierte a hash PBKDF2 en el primer ingreso) |
+| `recepcion` | `Oasis956$` | Recepcionista: reservas, check-in y check-out |
+| `gerencia` | `Oasis201$` | Gerencia: revisa reportes y tarifas |
+| `docente` | `Oasis690$` | Cuenta para que el docente pruebe el sistema |
+
 
 ## Pruebas
 

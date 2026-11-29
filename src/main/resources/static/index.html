@@ -3,46 +3,99 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sistema de Reservas de Hotel</title>
+    <title>Hotel Arenal Dorado · Reservas</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='26' r='12' fill='%23d4a24c'/%3E%3Cpath d='M4 52c10-10 20-12 28-8s18 4 28-6v26H4z' fill='%230b1e33'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
+<!-- Logo reutilizable (sol sobre dunas) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="logo" viewBox="0 0 64 64">
+        <circle cx="32" cy="26" r="12" fill="currentColor"/>
+        <path d="M2 50c10-9 20-11 29-7s19 4 31-5v26H2z" fill="currentColor" opacity=".55"/>
+        <path d="M2 58c12-7 24-8 34-4s17 3 26-2v12H2z" fill="currentColor" opacity=".85"/>
+    </symbol>
+</svg>
+
 <!-- ---------- Inicio de sesión ---------- -->
 <section id="vista-login" class="login" hidden>
-    <form id="form-login" class="login-card">
-        <div class="logo">🏨</div>
-        <h1>Sistema de Reservas</h1>
-        <p class="sub">Ingrese sus credenciales para continuar</p>
-        <label>Usuario
-            <input name="usuario" autocomplete="username" required>
-        </label>
-        <label>Contraseña
-            <input name="contrasena" type="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="btn primario ancho">Iniciar sesión</button>
-        <p id="login-error" class="error" role="alert"></p>
-    </form>
+    <div class="login-hero">
+        <div class="hero-sol"></div>
+        <svg class="hero-dunas" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 180C180 120 320 110 480 150s300 60 460 10 260-40 260-40v180H0z" fill="#e7c27d" opacity=".35"/>
+            <path d="M0 230c200-60 360-50 520-10s320 40 480-10 200-30 200-30v120H0z" fill="#d4a24c" opacity=".55"/>
+            <path d="M0 270c240-40 420-30 600 0s360 20 600-20v70H0z" fill="#b9853a"/>
+        </svg>
+        <div class="hero-texto">
+            <svg class="hero-logo"><use href="#logo"/></svg>
+            <h1>Hotel Arenal Dorado</h1>
+            <p>Donde el desierto se encuentra con el descanso.</p>
+            <ul class="hero-puntos">
+                <li>Reservas y check-in en segundos</li>
+                <li>Tarifas por temporada automáticas</li>
+                <li>Reportes de ocupación al instante</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="login-panel">
+        <form id="form-login" class="login-card">
+            <svg class="login-logo"><use href="#logo"/></svg>
+            <h2>Bienvenido de vuelta</h2>
+            <p class="sub">Ingresa con tu cuenta del personal</p>
+            <label>Usuario
+                <input name="usuario" autocomplete="username" placeholder="usuario" required>
+            </label>
+            <label>Contraseña
+                <input name="contrasena" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            </label>
+            <button type="submit" class="btn primario ancho grande">Iniciar sesión</button>
+            <p id="login-error" class="error" role="alert"></p>
+            <p class="pie-login">Sistema de Reservas · Proyecto de Diseño de Patrones</p>
+        </form>
+    </div>
 </section>
 
 <!-- ---------- Aplicación ---------- -->
 <div id="vista-app" class="app" hidden>
     <header class="barra">
-        <div class="marca">🏨 <span>Reservas de Hotel</span></div>
+        <div class="marca">
+            <svg class="marca-logo"><use href="#logo"/></svg>
+            <span>Arenal <b>Dorado</b></span>
+        </div>
         <nav id="menu" class="menu">
-            <button data-seccion="reservas" class="activo">Reservas</button>
-            <button data-seccion="huespedes">Huéspedes</button>
-            <button data-seccion="habitaciones">Habitaciones</button>
-            <button data-seccion="servicios">Servicios</button>
-            <button data-seccion="reportes">Reportes</button>
+            <button data-seccion="reservas" class="activo">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Reservas</button>
+            <button data-seccion="huespedes">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 8M22 21c0-3-2-6-5-7"/></svg>Huéspedes</button>
+            <button data-seccion="habitaciones">
+                <svg viewBox="0 0 24 24"><path d="M3 18V8M3 14h18v4M21 18v-6a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>Habitaciones</button>
+            <button data-seccion="servicios">
+                <svg viewBox="0 0 24 24"><path d="M4 17h16M6 17a6 6 0 0 1 12 0M12 8v3M10 21h4"/></svg>Servicios</button>
+            <button data-seccion="reportes">
+                <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reportes</button>
         </nav>
         <div class="usuario">
-            <span id="nombre-usuario"></span>
-            <button id="btn-salir" class="btn texto">Salir</button>
+            <span class="avatar" id="avatar-usuario"></span>
+            <span class="usuario-datos">
+                <small id="saludo">Hola</small>
+                <span id="nombre-usuario"></span>
+            </span>
+            <button id="btn-salir" class="btn texto" title="Cerrar sesión">
+                <svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+            </button>
         </div>
     </header>
 
     <main id="contenido" class="contenido"></main>
+
+    <footer class="pie">
+        Hotel Arenal Dorado · Ica, Perú · Sistema construido con patrones GoF y GRASP
+    </footer>
 </div>
 
 <!-- ---------- Diálogo genérico para formularios ---------- -->
@@ -60,6 +113,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

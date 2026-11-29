@@ -1,7 +1,6 @@
 package controller;
 
 import model.Servicio;
-import repository.ServicioRepository;
 import service.ServicioHotelService;
 
 import java.math.BigDecimal;
@@ -13,9 +12,9 @@ public class ServicioController extends ControladorBase {
 
     private final ServicioHotelService service;
 
-    public ServicioController(ServicioRepository servicios, MensajeOperacion mensajes) {
+    public ServicioController(ServicioHotelService service, MensajeOperacion mensajes) {
         super(mensajes);
-        this.service = new ServicioHotelService(servicios);
+        this.service = service;
     }
 
     public boolean registrar(String nombre, BigDecimal precio) {

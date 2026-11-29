@@ -23,13 +23,14 @@ public class FrmLogin extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    private transient final SistemaController controller = new SistemaController();
+    private transient final SistemaController controller;
 
     private final JTextField txtUsuario = new JTextField();
     private final JPasswordField txtContrasena = new JPasswordField();
 
-    public FrmLogin() {
-        UIEstilos.configurarVentana(this, "Hotel - Iniciar sesión", 420, 330);
+    public FrmLogin(SistemaController controller) {
+        this.controller = controller;
+        UIEstilos.configurarVentana(this, "Hotel Arenal Dorado - Iniciar sesión", 420, 330);
         setResizable(false);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         add(crearEncabezado(), BorderLayout.NORTH);
@@ -42,7 +43,7 @@ public class FrmLogin extends JFrame {
         JPanel encabezado = new JPanel(new GridLayout(2, 1));
         encabezado.setBackground(UIEstilos.COLOR_PRIMARIO);
         encabezado.setBorder(new EmptyBorder(14, 10, 14, 10));
-        JLabel titulo = new JLabel("HOTEL OASIS ICA", SwingConstants.CENTER);
+        JLabel titulo = new JLabel("HOTEL ARENAL DORADO", SwingConstants.CENTER);
         titulo.setFont(UIEstilos.FUENTE_TITULO);
         titulo.setForeground(Color.WHITE);
         JLabel subtitulo = new JLabel("Sistema de Reservas", SwingConstants.CENTER);

@@ -1,4 +1,6 @@
 import config.ConexionPostgres;
+import config.ContenedorDependencias;
+import controller.SistemaController;
 import view.FrmLogin;
 
 import javax.swing.JOptionPane;
@@ -14,8 +16,9 @@ public class Main {
         System.out.println("======================================");
 
         aplicarApariencia();
+        ConexionPostgres conexion = ConexionPostgres.getInstancia();
         try {
-            ConexionPostgres.getInstancia().probarConexion();
+            conexion.probarConexion();
         } catch (RuntimeException e) {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
                     null,
@@ -26,7 +29,9 @@ public class Main {
             return;
         }
 
-        SwingUtilities.invokeLater(() -> new FrmLogin().setVisible(true));
+        // Composition Root: el grafo de objetos se arma una sola vez y se reutiliza en cada sesión.
+        SistemaController controller = new SistemaController(ContenedorDependencias.postgres(conexion));
+        SwingUtilities.invokeLater(() -> new FrmLogin(controller).setVisible(true));
     }
 
     private static void aplicarApariencia() {

@@ -161,3 +161,10 @@ VALUES
 INSERT INTO usuarios (usuario, contrasena)
 VALUES ('admin', 'admin')
 ON CONFLICT (usuario) DO NOTHING;
+
+-- Personal del hotel (contraseñas con hash PBKDF2; ver README, sección "Usuarios")
+INSERT INTO usuarios (usuario, contrasena) VALUES
+('recepcion', 'pbkdf2_sha256$120000$Z8JSn04zjvrA3GVuAT3p+Q==$rAPjnpa0/bFRgkXOlrwtBsPIsLMXpMNPfjWAoDCHWDA='),
+('gerencia', 'pbkdf2_sha256$120000$WS4/s7D2Y1Pck++yikpzNQ==$KUxIY6BTmDbVEgSDgA3e9x3IaX5SLgh0mIQBn2KbkOk='),
+('docente', 'pbkdf2_sha256$120000$Nl3cuprh3yFmsCv0BITRIw==$TpGbiLXElMwZJNy8NCmI42HEUiPbtdK6RcnPQT6CYCk=')
+ON CONFLICT (usuario) DO NOTHING;

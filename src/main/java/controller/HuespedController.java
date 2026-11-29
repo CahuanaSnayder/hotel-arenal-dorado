@@ -1,7 +1,6 @@
 package controller;
 
 import model.Huesped;
-import repository.HuespedRepository;
 import service.HuespedService;
 
 import java.util.Collections;
@@ -12,9 +11,9 @@ public class HuespedController extends ControladorBase {
 
     private final HuespedService service;
 
-    public HuespedController(HuespedRepository huespedes, MensajeOperacion mensajes) {
+    public HuespedController(HuespedService service, MensajeOperacion mensajes) {
         super(mensajes);
-        this.service = new HuespedService(huespedes);
+        this.service = service;
     }
 
     public boolean registrar(String nombre, String documento, String email, String telefono) {
