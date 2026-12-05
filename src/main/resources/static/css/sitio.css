@@ -121,7 +121,7 @@ svg { display: block; }
     gap: 40px;
     padding: 26px 48px;
     color: var(--marfil);
-    transition: background .5s var(--suave-curva), padding .5s var(--suave-curva), border-color .5s;
+    transition: background .2s ease-out, padding .5s var(--suave-curva), border-color .2s;
     border-bottom: 1px solid transparent;
 }
 .nav.solida {

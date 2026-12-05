@@ -81,9 +81,15 @@ function iniciarNavegacion() {
     const nav = document.getElementById('nav');
     const links = document.getElementById('nav-links');
     const boton = document.getElementById('nav-menu');
+    // El menú toma fondo apenas la página deja de estar arriba del todo. Se revisa en cada
+    // evento que puede mover la página (scroll, carga, regreso con "atrás", cambio de tamaño
+    // o de ancla), porque el navegador a veces restaura la posición sin avisar.
     const actualizar = () => nav.classList.toggle('solida', window.scrollY > 40);
-    window.addEventListener('scroll', actualizar, { passive: true });
+    for (const evento of ['scroll', 'resize', 'load', 'pageshow', 'hashchange']) {
+        window.addEventListener(evento, actualizar, { passive: true });
+    }
     actualizar();
+    requestAnimationFrame(actualizar);
 
     boton.addEventListener('click', () => {
         const abierto = links.classList.toggle('abierto');
