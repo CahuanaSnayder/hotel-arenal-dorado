@@ -1,6 +1,8 @@
 // Web pública del Hotel Arenal Dorado: catálogo, disponibilidad y reserva en línea.
 // Todo el texto que viene del servidor se inserta con textContent (sin riesgo de XSS).
 
+import { iniciarCuentaCliente, clienteActual } from './cuenta-cliente.js';
+
 // ---------- Cliente de la API pública ----------
 
 async function pedir(metodo, ruta, cuerpo) {
@@ -277,6 +279,15 @@ function abrirReserva(opcion, disponibilidad) {
         dato(`Total · ${disponibilidad.noches} noches · ${TEMPORADAS[disponibilidad.temporada] || ''}`, soles(opcion.total), 'total'));
 
     form.sitioWeb.value = '';
+    // Con la cuenta iniciada se completan los datos y el correo queda fijo (el servidor usa el verificado)
+    const cliente = clienteActual();
+    if (cliente) {
+        form.nombre.value ||= cliente.nombre || '';
+        form.documento.value ||= cliente.documento || '';
+        form.telefono.value ||= cliente.telefono || '';
+        form.email.value = cliente.email;
+    }
+    form.email.readOnly = Boolean(cliente);
     document.getElementById('dialogo-reserva').showModal();
     form.nombre.focus();
 }
@@ -347,3 +358,4 @@ iniciarReserva();
 animarAlAparecer(...document.querySelectorAll('.cabecera, .manifiesto, .cifras > div, .experiencia, .temporada, .contacto > *'));
 cargarHabitaciones();
 cargarServicios();
+iniciarCuentaCliente();

@@ -16,7 +16,9 @@ import java.util.Set;
 /**
  * Autenticación y autorización de la API del panel:
  * - Sin sesión iniciada → 401.
- * - Con sesión, las consultas (GET) están permitidas a todos los roles.
+ * - "/api/cuenta" (su propia contraseña y 2FA): cualquier usuario con sesión.
+ * - "/api/usuarios" (cuentas del personal): solo ADMIN, incluso para consultar.
+ * - Con sesión, las demás consultas (GET) están permitidas a todos los roles.
  * - Las operaciones que modifican datos se validan contra {@link Permisos} según el módulo → 403.
  * El navegador oculta los botones que el rol no puede usar, pero la regla real está aquí.
  */
@@ -24,6 +26,7 @@ public class SesionInterceptor implements HandlerInterceptor {
 
     private static final Logger LOG = LoggerFactory.getLogger(SesionInterceptor.class);
 
+    public static final String ATRIBUTO_ID = "idUsuario";
     public static final String ATRIBUTO_USUARIO = "usuario";
     public static final String ATRIBUTO_ROL = "rol";
 
@@ -47,11 +50,21 @@ public class SesionInterceptor implements HandlerInterceptor {
             RespuestaJson.escribir(response, HttpServletResponse.SC_UNAUTHORIZED, "Debe iniciar sesión.");
             return false;
         }
+        Rol rol = (Rol) sesion.getAttribute(ATRIBUTO_ROL);
+        String ruta = request.getRequestURI();
+        if (ruta.equals("/api/cuenta") || ruta.startsWith("/api/cuenta/")) {
+            return true;
+        }
+        if ((ruta.equals("/api/usuarios") || ruta.startsWith("/api/usuarios/")) && rol != Rol.ADMIN) {
+            LOG.warn("Acceso denegado a usuarios: usuario={} rol={} {} {}", usuario, rol, request.getMethod(), ruta);
+            RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN,
+                    "Solo el administrador puede gestionar las cuentas del personal.");
+            return false;
+        }
         if (METODOS_LECTURA.contains(request.getMethod())) {
             return true;
         }
 
-        Rol rol = (Rol) sesion.getAttribute(ATRIBUTO_ROL);
         Modulo modulo = moduloDe(request.getRequestURI());
         boolean permitido = modulo == null ? rol == Rol.ADMIN : Permisos.puedeModificar(rol, modulo);
         if (!permitido) {

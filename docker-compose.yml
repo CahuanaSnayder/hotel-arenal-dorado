@@ -1,0 +1,82 @@
+# Despliegue en un servidor propio (por ejemplo, una VM o LXC de Proxmox) con Docker.
+#   1. cp despliegue/.env.ejemplo .env   y completar los valores
+#   2. docker compose up -d --build
+#
+# Servicios:
+#   db    → PostgreSQL 17. Los datos viven en el volumen "datos_postgres": no se borran al reiniciar ni al actualizar.
+#   app   → la aplicación (Spring Boot). Crea las tablas sola la primera vez.
+#   caddy → proxy HTTPS con certificado gratuito de Let's Encrypt (necesita los puertos 80 y 443 abiertos hacia el servidor).
+#   duckdns → (opcional) mantiene <subdominio>.duckdns.org apuntando a la IP pública de la oficina.
+#           Usar:  docker compose --profile duckdns up -d --build
+#   tunel → (opcional) si el servidor NO tiene IP pública: enlace https://...trycloudflare.com sin cuenta.
+#           Usar:  docker compose --profile tunel up -d --build   y ver el enlace con: docker compose logs tunel
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sistema_reservas_hotel
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en .env}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel -d sistema_reservas_hotel"]
+      interval: 5s
+      retries: 20
+    # Sin "ports": la base no queda expuesta a internet, solo la ve la app.
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/sistema_reservas_hotel
+      DB_USER: hotel
+      DB_PASSWORD: ${DB_PASSWORD}
+      COOKIE_SEGURA: "true"
+      APP_URL: ${APP_URL:-}
+      ADMIN_CONTRASENA_INICIAL: ${ADMIN_CONTRASENA_INICIAL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:-}
+      FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_APP_ID: ${FIREBASE_APP_ID:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:-}
+      TZ: America/Lima
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to app:8080
+    volumes:
+      - datos_caddy:/data
+
+  duckdns:
+    image: lscr.io/linuxserver/duckdns:latest
+    profiles: ["duckdns"]
+    restart: unless-stopped
+    environment:
+      SUBDOMAINS: ${DUCKDNS_SUBDOMINIO:-}
+      TOKEN: ${DUCKDNS_TOKEN:-}
+      UPDATEIP: ipv4
+      TZ: America/Lima
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunel"]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate --url http://app:8080
+
+volumes:
+  datos_postgres:
+  datos_caddy:

@@ -39,9 +39,29 @@
             <version>42.7.7</version>
             <scope>runtime</scope>
         </dependency>
+        <!-- Genera el código QR para activar la verificación en dos pasos (2FA) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
     </dependencies>
 
     <build>
+        <!-- Los scripts SQL también viajan dentro del jar: la app crea o actualiza la base al iniciar -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>database</directory>
+                <targetPath>db</targetPath>
+                <includes>
+                    <include>sistema_reservas_hotel.sql</include>
+                    <include>migracion_cuentas.sql</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

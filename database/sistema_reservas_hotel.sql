@@ -1,6 +1,7 @@
 -- SISTEMA DE RESERVAS DE HOTEL
 -- Ejecutar sobre una base creada con: CREATE DATABASE sistema_reservas_hotel;
 
+DROP TABLE IF EXISTS tokens_restablecimiento;
 DROP TABLE IF EXISTS consumos_servicio;
 DROP TABLE IF EXISTS reservas;
 DROP TABLE IF EXISTS servicios;
@@ -14,8 +15,24 @@ CREATE TABLE usuarios (
     contrasena VARCHAR(255) NOT NULL,
     -- Rol del personal: define qué módulos puede modificar (ver security.Permisos)
     rol VARCHAR(20) NOT NULL DEFAULT 'CONSULTA',
+    -- Correo: para restablecer la contraseña y para entrar con Google
+    email VARCHAR(120),
+    -- Verificación en dos pasos (TOTP, app autenticadora)
+    totp_secreto VARCHAR(64),
+    totp_activo BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT chk_usuarios_rol
         CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'CONSULTA'))
+);
+
+CREATE UNIQUE INDEX uq_usuarios_email ON usuarios (LOWER(email));
+
+-- Enlaces para restablecer la contraseña: solo se guarda el hash SHA-256 del token
+CREATE TABLE tokens_restablecimiento (
+    id_token SERIAL PRIMARY KEY,
+    id_usuario INTEGER NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expira TIMESTAMP NOT NULL,
+    usado BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE huespedes (
@@ -126,6 +143,8 @@ CREATE INDEX idx_reservas_habitacion_fechas
 CREATE INDEX idx_reservas_huesped ON reservas (id_huesped);
 -- Consumos de una reserva (se consultan en cada recálculo del total).
 CREATE INDEX idx_consumos_reserva ON consumos_servicio (id_reserva);
+-- Cuenta del cliente en la web: sus reservas se buscan por correo.
+CREATE INDEX idx_huespedes_email ON huespedes (LOWER(email));
 
 
 -- DATOS

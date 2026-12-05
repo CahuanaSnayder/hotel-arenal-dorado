@@ -575,3 +575,38 @@ dialog::backdrop { background: rgba(20, 17, 14, .7); backdrop-filter: blur(6px);
     .campos { grid-template-columns: 1fr; }
     .codigo { font-size: 50px; }
 }
+
+/* ---------- Cuenta del cliente ---------- */
+.nav-cuenta { display: inline-flex; align-items: center; gap: 8px; margin-left: 28px; background: none; border: none; color: var(--marfil); cursor: pointer; font: 400 11px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; }
+.nav-cuenta svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.nav-cuenta:hover { color: var(--oro-claro); }
+.nav-cuenta + .nav-cta { margin-left: 22px; }
+.cuenta-cliente h2 { margin-bottom: 12px; }
+.cuenta-intro { color: var(--suave); margin: 0 0 24px; }
+.btn-google { gap: 12px; background: #fff; color: var(--texto); border: 1px solid var(--linea); letter-spacing: .12em; }
+.btn-google:hover { border-color: var(--oro); background: #fff; }
+.btn-google svg { width: 18px; height: 18px; }
+.separador { display: flex; align-items: center; gap: 14px; color: var(--suave); font: 400 10px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; margin: 26px 0 18px; }
+.separador::before, .separador::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+.cuenta-cliente .campos { grid-template-columns: 1fr; gap: 18px; }
+.ok { color: #2f6b45; margin: 0 0 12px; font-size: 14px; }
+.ok:empty { display: none; }
+.cuenta-enlaces { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 6px 0 0; }
+.enlace-simple { background: none; border: none; padding: 0; cursor: pointer; color: var(--oro-oscuro); font: 400 13px/1.4 var(--sans); text-decoration: underline; text-underline-offset: 3px; }
+.enlace-simple:hover { color: var(--texto); }
+.cuenta-subtitulo { font-size: 24px; margin: 0 0 12px; }
+.mis-reservas { display: grid; border-top: 1px solid var(--linea); max-height: 44vh; overflow: auto; }
+.reserva-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--linea); align-items: center; }
+.reserva-item b { font: 400 20px/1.3 var(--serif); }
+.reserva-item small { color: var(--suave); font-size: 13px; }
+.reserva-item .monto { font: 300 20px/1 var(--sans); text-align: right; }
+.estado { display: inline-block; font: 400 10px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; padding: 5px 8px; border: 1px solid var(--linea); color: var(--oro-oscuro); }
+.estado.CANCELADA { color: var(--suave); }
+.estado.CONFIRMADA, .estado.EN_CURSO { color: #2f6b45; border-color: #9ec7ac; }
+.vacio-cuenta { color: var(--suave); font-style: italic; font-family: var(--serif); font-size: 20px; padding: 20px 0; margin: 0; }
+.cuenta-acciones { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; }
+.campos input[readonly] { color: var(--suave); }
+@media (max-width: 760px) {
+    .nav-cuenta { margin-left: auto; margin-right: 12px; }
+    .nav-cuenta span { display: none; }
+}

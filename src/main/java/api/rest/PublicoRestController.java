@@ -1,10 +1,12 @@
 package api.rest;
 
+import api.rest.Solicitudes.ConfiguracionPublica;
 import api.rest.Solicitudes.DisponibilidadPublica;
 import api.rest.Solicitudes.HabitacionPublica;
 import api.rest.Solicitudes.OpcionPublica;
 import api.rest.Solicitudes.ReservaConfirmada;
 import api.rest.Solicitudes.ReservaWeb;
+import api.seguridad.VerificadorFirebase;
 import jakarta.servlet.http.HttpServletRequest;
 import model.Habitacion;
 import model.Reserva;
@@ -47,15 +49,23 @@ public class PublicoRestController {
     private final ReservaOnlineService reservas;
     private final HabitacionService habitaciones;
     private final ServicioHotelService servicios;
+    private final VerificadorFirebase firebase;
 
     private final LimitadorIntentos limiteConsultas = new LimitadorIntentos(60, Duration.ofMinutes(1));
     private final LimitadorIntentos limiteReservas = new LimitadorIntentos(5, Duration.ofMinutes(10));
 
     public PublicoRestController(ReservaOnlineService reservas, HabitacionService habitaciones,
-                                 ServicioHotelService servicios) {
+                                 ServicioHotelService servicios, VerificadorFirebase firebase) {
         this.reservas = reservas;
         this.habitaciones = habitaciones;
         this.servicios = servicios;
+        this.firebase = firebase;
+    }
+
+    /** Configuración pública de Firebase para los botones "Continuar con Google" (null si no está configurado). */
+    @GetMapping("/config")
+    public ConfiguracionPublica configuracion() {
+        return new ConfiguracionPublica(firebase.habilitado() ? firebase.configuracion() : null);
     }
 
     @GetMapping("/habitaciones")
@@ -91,8 +101,10 @@ public class PublicoRestController {
             LOG.warn("Reserva web descartada por trampa anti-bots: ip={}", request.getRemoteAddr());
             throw new IllegalArgumentException("No se pudo procesar la solicitud.");
         }
+        // Con la cuenta iniciada, la reserva siempre va al correo verificado del cliente
+        String emailCuenta = ClienteRestController.emailDe(request);
         Reserva r = reservas.reservar(new Solicitud(d.idHabitacion(), d.fechaIngreso(), d.fechaSalida(),
-                d.huespedes(), d.nombre(), d.documento(), d.email(), d.telefono()));
+                d.huespedes(), d.nombre(), d.documento(), emailCuenta != null ? emailCuenta : d.email(), d.telefono()));
         LOG.info("Reserva web #{} registrada desde ip={}", r.getIdReserva(), request.getRemoteAddr());
         return new ReservaConfirmada(r.getIdReserva(),
                 "Guarde su código de reserva. Recepción se comunicará con usted para confirmar el pago.",

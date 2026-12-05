@@ -8,6 +8,9 @@ public class Usuario {
     private String usuario;
     private String contrasena;
     private Rol rol = Rol.CONSULTA;
+    private String email;
+    private String totpSecreto;
+    private boolean totpActivo;
 
     public Usuario() {
     }
@@ -31,4 +34,11 @@ public class Usuario {
     public void setContrasena(String contrasena) { this.contrasena = contrasena; }
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol == null ? Rol.CONSULTA : rol; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getTotpSecreto() { return totpSecreto; }
+    public void setTotpSecreto(String totpSecreto) { this.totpSecreto = totpSecreto; }
+    /** true si la cuenta exige el código de la app autenticadora al iniciar sesión (2FA). */
+    public boolean isTotpActivo() { return totpActivo; }
+    public void setTotpActivo(boolean totpActivo) { this.totpActivo = totpActivo; }
 }

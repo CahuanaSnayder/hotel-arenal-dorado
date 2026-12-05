@@ -29,10 +29,15 @@ También se aplican los principios **SOLID** (repositorios como interfaces e iny
 Documentos:
 - [docs/SEGURIDAD_Y_RENDIMIENTO.md](docs/SEGURIDAD_Y_RENDIMIENTO.md): medidas de seguridad, optimizaciones y cómo demostrarlas.
 - [docs/ANTIPATRONES.md](docs/ANTIPATRONES.md): análisis de antipatrones y su corrección.
+- [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): publicación en internet (Docker en Proxmox, DuckDNS, HTTPS), Firebase y correos.
 
 ## Seguridad (resumen)
 
 - **Login:** contraseñas con hash PBKDF2, bloqueo tras 5 intentos fallidos, mensaje genérico y nueva sesión en cada ingreso.
+- **Verificación en dos pasos (2FA):** códigos TOTP (RFC 6238) de Google/Microsoft Authenticator, activados con un QR; un código no se puede reutilizar.
+- **Restablecer contraseña:** enlace por correo de un solo uso, válido 30 minutos; en la base solo se guarda el hash del token.
+- **Google (Firebase Authentication):** los clientes crean su cuenta con Google o correo y ven/cancelan sus reservas; el personal entra con Google solo si el ADMIN registró su correo. El servidor verifica la firma de cada token.
+- **Usuarios:** el ADMIN crea cuentas, asigna roles y correos, y puede quitar el 2FA a quien perdió su celular.
 - **Roles:** `ADMIN`, `GERENCIA`, `RECEPCION` y `CONSULTA`. El servidor valida cada operación con `security.Permisos`, y el panel oculta lo que el rol no puede hacer.
 - **Web:** Content-Security-Policy, protección CSRF, anti-clickjacking, cookies `HttpOnly` y `SameSite=Strict`, y errores sin detalles internos.
 - **API pública:** límite de peticiones por IP, trampa para bots, validación completa en el servidor, y no expone datos de huéspedes.
@@ -62,6 +67,10 @@ Swing (view) ───────────→ controller ──┘        �
 | POST | `/api/reservas/{id}/confirmar` · `check-in` · `check-out` · `cancelar` | Modifican: ADMIN, RECEPCION | Ciclo de vida (patrón State) |
 | GET, POST, DELETE | `/api/reservas/{id}/consumos` · `/api/consumos/{id}` | Modifican: ADMIN, RECEPCION | Consumos de servicios |
 | GET | `/api/reportes/huesped/{id}` · `/api/reportes/ocupacion` | Personal | Reportes (Factory Method) |
+| POST | `/api/auth/codigo` · `/api/auth/google` · `/api/auth/olvide` · `/api/auth/restablecer` | Público | 2FA, Google y restablecer contraseña |
+| GET, POST | `/api/cuenta[/contrasena · /dos-pasos/...]` | Personal | Su propia contraseña y 2FA |
+| GET, POST, PUT, DELETE | `/api/usuarios[/{id}]` | Solo ADMIN | Cuentas del personal |
+| GET, POST | `/api/cliente/sesion` · `/reservas` · `/reservas/{id}/cancelar` | Cliente (Firebase) | Cuenta del cliente en la web |
 
 Todas las consultas (GET) del panel están permitidas a cualquier rol con sesión iniciada.
 

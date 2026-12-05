@@ -446,3 +446,33 @@ dialog h2 { margin: 0; font-size: 22px; }
     .contenido { padding: 18px 16px 40px; }
     .bienvenida { padding: 20px; }
 }
+
+/* ---------- Cuentas: Google, 2FA, restablecer contraseña ---------- */
+.enlace { background: none; border: none; color: var(--primario, #1d4e89); cursor: pointer; font: inherit; font-size: 14px; padding: 2px; justify-self: center; text-decoration: underline; text-underline-offset: 3px; }
+.enlace:hover { color: var(--dorado-oscuro); }
+.ok { color: #1f7a4d; margin: 0; font-size: 14px; }
+.ok:empty, .error:empty { display: none; }
+.google-bloque { display: grid; gap: 12px; }
+.separador { display: flex; align-items: center; gap: 12px; color: var(--texto-suave); font-size: 13px; }
+.separador::before, .separador::after { content: ""; flex: 1; height: 1px; background: var(--borde, #e3e0d8); }
+.btn-google { background: #fff; gap: 10px; }
+.btn-google svg { width: 20px; height: 20px; }
+.codigo-2fa { font-size: 26px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
+.dialogo-cuenta { width: min(520px, 94vw); }
+.cuenta { padding: 24px 26px; display: grid; gap: 16px; border-top: 5px solid var(--dorado); }
+.cuenta-cabecera { display: flex; align-items: center; justify-content: space-between; }
+.cuenta-cabecera h2 { margin: 0; }
+.cerrar-x { font-size: 26px; line-height: 1; }
+.cuenta-datos { margin: 0; color: var(--texto-suave); font-size: 14px; }
+.cuenta-bloque { border: 1px solid var(--borde, #e3e0d8); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+.cuenta-bloque h3 { margin: 0; font-size: 16px; }
+.ayuda { margin: 0; font-size: 14px; color: var(--texto-suave); }
+.estado-ok { color: #1f7a4d; font-weight: 600; }
+.dos-pasos-config { display: grid; gap: 10px; justify-items: center; text-align: left; }
+.dos-pasos-config ol { margin: 0; padding-left: 18px; font-size: 14px; justify-self: stretch; }
+.dos-pasos-config img { border: 1px solid var(--borde, #e3e0d8); border-radius: 8px; image-rendering: pixelated; }
+.secreto { font-size: 13px; background: var(--arena, #f6f1e7); padding: 6px 10px; border-radius: 6px; word-break: break-all; user-select: all; }
+.fila-form { display: flex; gap: 8px; width: 100%; }
+.fila-form input { flex: 1; font-size: 18px; letter-spacing: .2em; text-align: center; }
+.insignia { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--arena, #f6f1e7); }
+.insignia.si { background: #e3f4ea; color: #1f7a4d; }

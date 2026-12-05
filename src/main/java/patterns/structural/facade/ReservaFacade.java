@@ -169,6 +169,7 @@ public class ReservaFacade {
 
     public List<Reserva> listarReservas() { return reservaRepository.listar(); }
     public Reserva buscarReserva(int idReserva) { return reservaRepository.buscarPorId(idReserva); }
+    public List<Reserva> listarReservasDeHuesped(int idHuesped) { return reservaRepository.listarPorHuesped(idHuesped); }
     public List<ConsumoServicio> listarConsumos(int idReserva) { return consumoRepository.listarPorReserva(idReserva); }
     public List<String> temporadas() { return tarifas.temporadasDisponibles(); }
 

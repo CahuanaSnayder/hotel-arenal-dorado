@@ -106,6 +106,35 @@ public class ReservaOnlineService {
         return existente;
     }
 
+    // ----- Cuenta del cliente (inició sesión con Google o correo mediante Firebase) -----
+
+    /** Reservas del cliente: las de su ficha de huésped, encontrada por el correo verificado. */
+    public List<Reserva> reservasDeCliente(String emailVerificado) {
+        Huesped h = huespedes.buscarPorEmail(emailVerificado);
+        return h == null ? List.of() : facade.listarReservasDeHuesped(h.getIdHuesped()).stream()
+                .sorted(java.util.Comparator.comparing(Reserva::getFechaIngreso).reversed())
+                .toList();
+    }
+
+    /** Ficha de huésped del cliente, si ya reservó alguna vez (para completar el formulario). */
+    public Huesped huespedDeCliente(String emailVerificado) {
+        return huespedes.buscarPorEmail(emailVerificado);
+    }
+
+    /** El cliente solo puede cancelar sus propias reservas pendientes (las pagadas se ven con recepción). */
+    public void cancelarDeCliente(String emailVerificado, int idReserva) {
+        Huesped h = huespedes.buscarPorEmail(emailVerificado);
+        Reserva r = facade.buscarReserva(idReserva);
+        if (h == null || r == null || r.getIdHuesped() != h.getIdHuesped()) {
+            throw new IllegalArgumentException("La reserva no existe.");
+        }
+        if (!"PENDIENTE".equals(r.getEstado())) {
+            throw new IllegalStateException("Solo puede cancelar en línea las reservas pendientes de pago. "
+                    + "Para las demás comuníquese con recepción.");
+        }
+        facade.cancelarReserva(idReserva);
+    }
+
     private long validarEstadia(LocalDate ingreso, LocalDate salida, int cantidadHuespedes) {
         if (ingreso == null || salida == null) {
             throw new IllegalArgumentException("Indique las fechas de ingreso y salida.");

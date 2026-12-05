@@ -3,10 +3,13 @@ package service;
 import model.Usuario;
 import repository.UsuarioRepository;
 import security.LimitadorIntentos;
+import security.Totp;
 import util.PasswordUtil;
 
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * SRP: solo contiene la lógica de autenticación.
@@ -16,6 +19,8 @@ import java.util.Locale;
  * - Mismo tiempo de respuesta exista o no el usuario (no revela qué usuarios existen).
  * - Mensaje de error genérico: no dice si falló el usuario o la contraseña.
  * - Migra a hash PBKDF2 cualquier contraseña antigua en texto plano.
+ * - Verificación en dos pasos (TOTP): si la cuenta la tiene activa, la contraseña (o Google)
+ *   no basta; además se pide el código de la app autenticadora, que no puede reutilizarse.
  */
 public class AuthService {
 
@@ -28,14 +33,23 @@ public class AuthService {
 
     private final UsuarioRepository repository;
     private final LimitadorIntentos intentosFallidos;
+    private final LimitadorIntentos intentosCodigo = new LimitadorIntentos(MAX_INTENTOS, VENTANA_BLOQUEO);
+    private final Totp totp;
+    /** Último intervalo TOTP aceptado por usuario: el mismo código no sirve dos veces. */
+    private final Map<Integer, Long> ultimoCodigo = new ConcurrentHashMap<>();
 
     public AuthService(UsuarioRepository repository) {
-        this(repository, new LimitadorIntentos(MAX_INTENTOS, VENTANA_BLOQUEO));
+        this(repository, new LimitadorIntentos(MAX_INTENTOS, VENTANA_BLOQUEO), new Totp());
     }
 
     public AuthService(UsuarioRepository repository, LimitadorIntentos intentosFallidos) {
+        this(repository, intentosFallidos, new Totp());
+    }
+
+    public AuthService(UsuarioRepository repository, LimitadorIntentos intentosFallidos, Totp totp) {
         this.repository = repository;
         this.intentosFallidos = intentosFallidos;
+        this.totp = totp;
     }
 
     /**
@@ -74,5 +88,45 @@ public class AuthService {
             repository.actualizarContrasena(encontrado.getIdUsuario(), PasswordUtil.hash(contrasena));
         }
         return encontrado;
+    }
+
+    /** true si, además de la contraseña, hay que pedir el código de la app autenticadora. */
+    public boolean requiereSegundoFactor(Usuario usuario) {
+        return usuario != null && usuario.isTotpActivo() && usuario.getTotpSecreto() != null;
+    }
+
+    /**
+     * Segundo paso del inicio de sesión: valida el código de 6 dígitos.
+     * Tras 5 códigos incorrectos se bloquea igual que la contraseña.
+     */
+    public void verificarSegundoFactor(Usuario usuario, String codigo, String origen) {
+        String clave = usuario.getIdUsuario() + "|" + (origen == null ? "desconocido" : origen);
+        if (intentosCodigo.estaBloqueado(clave)) {
+            throw new SecurityException("Demasiados códigos incorrectos. Espere "
+                    + intentosCodigo.minutosDeBloqueo() + " minutos e intente de nuevo.");
+        }
+        Usuario actual = repository.buscarPorId(usuario.getIdUsuario());
+        long ultimo = ultimoCodigo.getOrDefault(usuario.getIdUsuario(), -1L);
+        long intervalo = actual == null ? -1 : totp.verificar(actual.getTotpSecreto(), codigo, ultimo);
+        if (intervalo < 0) {
+            intentosCodigo.registrar(clave);
+            throw new IllegalArgumentException("Código incorrecto o vencido.");
+        }
+        intentosCodigo.reiniciar(clave);
+        ultimoCodigo.put(usuario.getIdUsuario(), intervalo);
+    }
+
+    /**
+     * Inicio de sesión con Google (Firebase): el token ya fue verificado y el correo está confirmado
+     * por Google. Solo entra quien tenga ese correo registrado por el administrador.
+     */
+    public Usuario iniciarSesionConCorreo(String emailVerificado) {
+        Usuario usuario = emailVerificado == null || emailVerificado.isBlank()
+                ? null : repository.buscarPorEmail(emailVerificado.trim());
+        if (usuario == null) {
+            throw new IllegalArgumentException("Su cuenta de Google no está autorizada en el panel. "
+                    + "Pida al administrador que registre su correo.");
+        }
+        return usuario;
     }
 }

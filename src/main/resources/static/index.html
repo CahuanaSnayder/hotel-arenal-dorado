@@ -40,6 +40,10 @@
         <a href="#temporadas">Tarifas</a>
         <a href="#contacto">Contacto</a>
     </nav>
+    <button type="button" class="nav-cuenta" id="btn-mi-cuenta" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span id="texto-mi-cuenta">Mi cuenta</span>
+    </button>
     <a class="btn linea-clara nav-cta" href="#reservar">Reservar</a>
     <button class="nav-menu" id="nav-menu" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-links">
         <span></span><span></span>
@@ -295,6 +299,55 @@
             <button type="button" class="btn oscuro ancho" id="btn-listo">Listo</button>
         </div>
     </form>
+</dialog>
+
+<!-- ---------- Cuenta del cliente (Google o correo, mediante Firebase) ---------- -->
+<dialog id="dialogo-cuenta">
+    <div class="form-reserva cuenta-cliente">
+        <button type="button" class="cerrar" id="cerrar-cuenta" aria-label="Cerrar">×</button>
+
+        <div id="cuenta-acceso">
+            <p class="sobretitulo">Su cuenta</p>
+            <h2 id="acceso-titulo">Bienvenido</h2>
+            <p class="cuenta-intro">Vea y gestione sus reservas. Ingrese con Google en un clic o con su correo.</p>
+            <button type="button" class="btn ancho btn-google" id="cliente-google">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+                Continuar con Google
+            </button>
+            <p class="separador"><span>o con su correo</span></p>
+            <form id="form-cliente" class="campos" novalidate>
+                <label class="ancho" id="campo-nombre-cliente" hidden>Nombre completo
+                    <input name="nombre" autocomplete="name" maxlength="100">
+                </label>
+                <label class="ancho">Correo electrónico
+                    <input name="email" type="email" autocomplete="email" maxlength="120" required>
+                </label>
+                <label class="ancho">Contraseña
+                    <input name="contrasena" type="password" autocomplete="current-password" minlength="6" required>
+                </label>
+                <button type="submit" class="btn oscuro ancho" id="btn-cliente-enviar">Ingresar</button>
+            </form>
+            <p class="error" id="cliente-error" role="alert"></p>
+            <p class="ok" id="cliente-ok" role="status"></p>
+            <p class="cuenta-enlaces">
+                <button type="button" class="enlace-simple" id="cliente-modo">¿No tiene cuenta? Crear una</button>
+                <button type="button" class="enlace-simple" id="cliente-olvide">¿Olvidó su contraseña?</button>
+            </p>
+        </div>
+
+        <div id="cuenta-panel" hidden>
+            <p class="sobretitulo">Su cuenta</p>
+            <h2 id="cuenta-nombre">Hola</h2>
+            <p class="cuenta-intro" id="cuenta-email"></p>
+            <h3 class="cuenta-subtitulo">Mis reservas</h3>
+            <div id="mis-reservas" class="mis-reservas"></div>
+            <p class="error" id="panel-error" role="alert"></p>
+            <div class="cuenta-acciones">
+                <a class="btn oscuro" href="#reservar" id="cuenta-reservar">Nueva reserva</a>
+                <button type="button" class="btn enlace" id="cliente-salir">Cerrar sesión</button>
+            </div>
+        </div>
+    </div>
 </dialog>
 
 <script type="module" src="js/sitio.js"></script>

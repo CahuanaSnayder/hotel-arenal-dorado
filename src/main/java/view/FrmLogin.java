@@ -82,7 +82,9 @@ public class FrmLogin extends JFrame {
     private void ingresar() {
         String usuario = txtUsuario.getText();
         String contrasena = new String(txtContrasena.getPassword());
-        if (controller.auth().iniciarSesion(usuario, contrasena)) {
+        if (controller.auth().iniciarSesion(usuario, contrasena, () -> JOptionPane.showInputDialog(this,
+                "Ingrese el código de 6 dígitos de su app autenticadora:", "Verificación en dos pasos",
+                JOptionPane.QUESTION_MESSAGE))) {
             new MenuPrincipal(controller, usuario.trim()).setVisible(true);
             dispose();
         } else {

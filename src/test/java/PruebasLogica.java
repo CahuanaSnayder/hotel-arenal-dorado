@@ -25,7 +25,13 @@ import util.PasswordUtil;
 import config.PoolConexiones;
 import model.Usuario;
 import patterns.behavioral.strategy.CalendarioTemporadas;
+import repository.TokenRepository;
 import repository.UsuarioRepository;
+import patterns.structural.adapter.correo.EnviadorCorreo;
+import security.Totp;
+import service.CuentaService;
+import service.RestablecimientoService;
+import service.UsuarioService;
 import security.LimitadorIntentos;
 import security.Permisos;
 import security.Permisos.Modulo;
@@ -71,8 +77,14 @@ public class PruebasLogica {
         probarCalendario();
         probarReservaOnline();
         probarPoolConexiones();
+        probarDosPasos();
+        probarRestablecimiento();
+        probarAdministracionUsuarios();
+        probarCuentaCliente();
+        probarConfiguracionNube();
         System.out.println("PRUEBAS OK: Singleton, Builder, Factory Method, Adapter, Facade, "
-                + "Observer, State, Strategy, Object Pool, Template Method, GRASP, seguridad y validaciones.");
+                + "Observer, State, Strategy, Object Pool, Template Method, GRASP, seguridad, 2FA, "
+                + "restablecimiento de contraseña y validaciones.");
     }
 
     private static void probarSingleton() {
@@ -220,10 +232,8 @@ public class PruebasLogica {
 
     private static void probarBloqueoLogin() {
         Usuario admin = new Usuario(1, "admin", PasswordUtil.hash("secreta"), Rol.ADMIN);
-        UsuarioRepository repo = new UsuarioRepository() {
-            public Usuario buscarPorUsuario(String u) { return "admin".equals(u) ? admin : null; }
-            public boolean actualizarContrasena(int id, String hash) { return true; }
-        };
+        UsuariosEnMemoria repo = new UsuariosEnMemoria();
+        repo.registrar(admin);
         AuthService auth = new AuthService(repo);
         verificar(auth.iniciarSesion("admin", "secreta", "pc1").getRol() == Rol.ADMIN,
                 "El login correcto devuelve el usuario con su rol.");
@@ -318,6 +328,181 @@ public class PruebasLogica {
                     case "close" -> { cerrada[0] = true; yield null; }
                     default -> null;
                 });
+    }
+
+    // ---------- Cuentas: 2FA, restablecer contraseña, usuarios, cliente ----------
+
+    private static void probarDosPasos() {
+        // Vector oficial del RFC 6238 (SHA-1, T = 59 s): 94287082 → con 6 dígitos 287082
+        String claveRfc = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // "12345678901234567890" en Base32
+        Totp rfc = new Totp(Clock.fixed(Instant.ofEpochSecond(59), ZoneId.of("UTC")));
+        verificar("287082".equals(rfc.codigoActual(claveRfc)), "TOTP coincide con el vector de prueba del RFC 6238.");
+
+        RelojManual reloj = new RelojManual();
+        Totp totp = new Totp(reloj);
+        UsuariosEnMemoria repo = new UsuariosEnMemoria();
+        Usuario u = new Usuario(1, "recepcion", PasswordUtil.hash("Clave2026"), Rol.RECEPCION);
+        repo.registrar(u);
+        CuentaService cuentas = new CuentaService(repo, totp);
+        AuthService auth = new AuthService(repo, new LimitadorIntentos(5, Duration.ofMinutes(5)), totp);
+
+        CuentaService.ConfiguracionTotp config = cuentas.prepararTotp(1);
+        verificar(config.secreto().length() == 32 && config.uri().startsWith("otpauth://totp/")
+                        && config.qr().startsWith("data:image/svg+xml;base64,"),
+                "Al activar 2FA se genera una clave de 160 bits y su código QR.");
+        verificar(!auth.requiereSegundoFactor(repo.buscarPorId(1)), "Sin confirmar el código, 2FA no queda activo.");
+        esperarError(() -> cuentas.activarTotp(1, config.secreto(), "000000"), "Un código incorrecto no activa 2FA.");
+        cuentas.activarTotp(1, config.secreto(), totp.codigoActual(config.secreto()));
+        verificar(auth.requiereSegundoFactor(repo.buscarPorId(1)), "Con el código correcto, 2FA queda activo.");
+
+        reloj.avanzar(Duration.ofSeconds(30));
+        String codigo = totp.codigoActual(config.secreto());
+        auth.verificarSegundoFactor(u, codigo, "pc1");
+        verificar(true, "El código vigente de la app permite completar el inicio de sesión.");
+        esperarError(() -> auth.verificarSegundoFactor(u, codigo, "pc1"), "El mismo código no se puede usar dos veces.");
+        reloj.avanzar(Duration.ofMinutes(5));
+        esperarError(() -> auth.verificarSegundoFactor(u, codigo, "pc1"), "Un código vencido se rechaza.");
+        esperarError(() -> cuentas.desactivarTotp(1, "otra"), "Desactivar 2FA exige la contraseña correcta.");
+        cuentas.desactivarTotp(1, "Clave2026");
+        verificar(!auth.requiereSegundoFactor(repo.buscarPorId(1)), "Con la contraseña, 2FA se desactiva.");
+    }
+
+    private static void probarRestablecimiento() {
+        UsuariosEnMemoria repo = new UsuariosEnMemoria();
+        Usuario u = new Usuario(1, "gerencia", PasswordUtil.hash("Antigua2026"), Rol.GERENCIA);
+        u.setEmail("gerencia@hotel.pe");
+        repo.registrar(u);
+        TokensEnMemoria tokens = new TokensEnMemoria();
+        List<String> enviados = new ArrayList<>();
+        EnviadorCorreo correo = new EnviadorCorreo() {
+            public void enviar(String para, String nombre, String asunto, String texto) { enviados.add(para + "|" + texto); }
+            public boolean esReal() { return true; }
+        };
+        RelojManual reloj = new RelojManual();
+        RestablecimientoService servicio = new RestablecimientoService(repo, tokens, correo, "https://hotel.pe", reloj);
+
+        String respuestaExiste = servicio.solicitar("gerencia");
+        String respuestaNoExiste = servicio.solicitar("nadie@correo.com");
+        verificar(respuestaExiste.equals(respuestaNoExiste),
+                "La respuesta es igual exista o no la cuenta (no revela usuarios).");
+        verificar(enviados.size() == 1 && enviados.get(0).startsWith("gerencia@hotel.pe|"),
+                "Solo se envía correo a la cuenta que existe.");
+        String token = enviados.get(0).replaceAll("(?s).*#restablecer=([A-Za-z0-9_-]+).*", "$1");
+        verificar(!tokens.datos.containsKey(token) && tokens.datos.containsKey(hashSha256(token)),
+                "En la base solo se guarda el hash del token, no el token.");
+        esperarError(() -> servicio.restablecer(token, "corta"), "La nueva contraseña debe cumplir la política.");
+        servicio.restablecer(token, "Nueva2026x");
+        verificar(PasswordUtil.verificar("Nueva2026x", repo.buscarPorId(1).getContrasena()),
+                "Con el enlace válido se guarda la nueva contraseña (con hash).");
+        esperarError(() -> servicio.restablecer(token, "OtraMas2026"), "El enlace sirve una sola vez.");
+
+        servicio.solicitar("gerencia@hotel.pe");
+        String token2 = enviados.get(1).replaceAll("(?s).*#restablecer=([A-Za-z0-9_-]+).*", "$1");
+        reloj.avanzar(RestablecimientoService.VIGENCIA.plusMinutes(1));
+        esperarError(() -> servicio.restablecer(token2, "Vencida2026"), "Un enlace vencido (30 min) se rechaza.");
+    }
+
+    private static void probarAdministracionUsuarios() {
+        UsuariosEnMemoria repo = new UsuariosEnMemoria();
+        UsuarioService usuarios = new UsuarioService(repo);
+        Usuario admin = usuarios.registrar("admin", "admin@hotel.pe", "ADMIN", "Dunas2026x");
+        Usuario nuevo = usuarios.registrar("maria.r", "Maria@Gmail.com", "RECEPCION", "Recepcion1");
+        verificar("maria@gmail.com".equals(nuevo.getEmail()), "El correo se guarda normalizado en minúsculas.");
+        esperarError(() -> usuarios.registrar("x", null, "ADMIN", "Clave2026"), "Se valida el nombre de usuario.");
+        esperarError(() -> usuarios.registrar("pedro", null, "ROOT", "Clave2026"), "Se rechazan roles inexistentes.");
+        esperarError(() -> usuarios.registrar("pedro", null, "CONSULTA", "123"), "Se exige una contraseña segura.");
+        esperarError(() -> usuarios.actualizar(admin.getIdUsuario(), "admin@hotel.pe", "CONSULTA", admin.getIdUsuario()),
+                "El administrador no puede quitarse su propio rol.");
+        esperarError(() -> usuarios.eliminar(admin.getIdUsuario(), admin.getIdUsuario()),
+                "El administrador no puede eliminar su propia cuenta.");
+        AuthService auth = new AuthService(repo);
+        verificar(auth.iniciarSesionConCorreo("MARIA@gmail.com").getRol() == Rol.RECEPCION,
+                "Con Google entra el personal cuyo correo registró el administrador, con su rol.");
+        esperarError(() -> auth.iniciarSesionConCorreo("intruso@gmail.com"),
+                "Un correo de Google no registrado no entra al panel.");
+    }
+
+    private static void probarCuentaCliente() {
+        Memoria memoria = new Memoria();
+        Clock reloj = Clock.fixed(HOY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+        ReservaOnlineService online = new ReservaOnlineService(memoria.habitaciones, memoria.huespedes,
+                new HuespedService(memoria.huespedes), memoria.facade((r, m, c) -> "OK"),
+                new TarifaSelector(), new CalendarioTemporadas(), reloj);
+        Reserva r = online.reservar(new ReservaOnlineService.Solicitud(1, HOY.plusDays(5), HOY.plusDays(7), 2,
+                "Rosa Quispe", "45879632", "rosa@correo.com", "956321478"));
+        verificar(online.reservasDeCliente("ROSA@correo.com").size() == 1,
+                "El cliente ve sus reservas a partir de su correo verificado.");
+        verificar(online.reservasDeCliente("otro@correo.com").isEmpty(), "Un cliente no ve reservas ajenas.");
+        esperarError(() -> online.cancelarDeCliente("otro@correo.com", r.getIdReserva()),
+                "Un cliente no puede cancelar reservas de otra persona.");
+        online.cancelarDeCliente("rosa@correo.com", r.getIdReserva());
+        verificar("CANCELADA".equals(memoria.datosReservas.get(r.getIdReserva()).getEstado()),
+                "El cliente puede cancelar su reserva pendiente.");
+    }
+
+    private static void probarConfiguracionNube() {
+        ConexionPostgres.DatosNube d = ConexionPostgres.DatosNube.desde(
+                "postgresql://hotel:cl%40ve+1@db.railway.internal:5432/railway?sslmode=require");
+        verificar("jdbc:postgresql://db.railway.internal:5432/railway?sslmode=require".equals(d.url())
+                        && "hotel".equals(d.usuario()) && "cl@ve+1".equals(d.clave()),
+                "DATABASE_URL de la nube se convierte en URL JDBC, usuario y clave.");
+    }
+
+    private static String hashSha256(String texto) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(texto.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Usuarios del personal en memoria. */
+    private static final class UsuariosEnMemoria implements UsuarioRepository {
+        final Map<Integer, Usuario> datos = new LinkedHashMap<>();
+
+        public Usuario buscarPorUsuario(String u) {
+            return datos.values().stream().filter(x -> x.getUsuario().equals(u)).findFirst().orElse(null);
+        }
+        public Usuario buscarPorId(int id) { return datos.get(id); }
+        public Usuario buscarPorEmail(String email) {
+            return datos.values().stream().filter(x -> email.equalsIgnoreCase(x.getEmail())).findFirst().orElse(null);
+        }
+        public List<Usuario> listar() { return new ArrayList<>(datos.values()); }
+        public boolean registrar(Usuario u) {
+            if (u.getIdUsuario() == 0) {
+                u.setIdUsuario(datos.size() + 1);
+            }
+            datos.put(u.getIdUsuario(), u);
+            return true;
+        }
+        public boolean actualizarDatos(Usuario u) { return datos.put(u.getIdUsuario(), u) != null; }
+        public boolean eliminar(int id) { return datos.remove(id) != null; }
+        public boolean actualizarContrasena(int id, String hash) { datos.get(id).setContrasena(hash); return true; }
+        public boolean actualizarTotp(int id, String secreto, boolean activo) {
+            datos.get(id).setTotpSecreto(secreto);
+            datos.get(id).setTotpActivo(activo);
+            return true;
+        }
+    }
+
+    /** Tokens de restablecimiento en memoria. */
+    private static final class TokensEnMemoria implements TokenRepository {
+        record Token(int idUsuario, java.time.LocalDateTime expira, boolean usado) { }
+        final Map<String, Token> datos = new LinkedHashMap<>();
+
+        public void guardar(int idUsuario, String hash, java.time.LocalDateTime expira) {
+            datos.replaceAll((k, t) -> t.idUsuario() == idUsuario ? new Token(idUsuario, t.expira(), true) : t);
+            datos.put(hash, new Token(idUsuario, expira, false));
+        }
+        public Integer canjear(String hash, java.time.LocalDateTime ahora) {
+            Token t = datos.get(hash);
+            if (t == null || t.usado() || !t.expira().isAfter(ahora)) {
+                return null;
+            }
+            datos.put(hash, new Token(t.idUsuario(), t.expira(), true));
+            return t.idUsuario();
+        }
     }
 
     /** Reloj que se puede adelantar a mano en las pruebas. */

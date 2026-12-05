@@ -33,13 +33,19 @@ public class FiltroSeguridad extends OncePerRequestFilter {
     public static final String CABECERA_CSRF = "X-Requested-With";
     private static final Set<String> METODOS_SEGUROS = Set.of("GET", "HEAD", "OPTIONS");
 
+    /**
+     * Solo se permiten los orígenes estrictamente necesarios: el propio sitio, las fuentes de Google
+     * y Firebase Authentication (SDK en gstatic, API de identidad y ventana de inicio con Google).
+     */
     private static final String CSP = String.join("; ",
             "default-src 'self'",
-            "script-src 'self'",
+            "script-src 'self' https://www.gstatic.com https://apis.google.com",
             "style-src 'self' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data:",
-            "connect-src 'self'",
+            "img-src 'self' data: https://lh3.googleusercontent.com",
+            "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com "
+                    + "https://www.googleapis.com",
+            "frame-src https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://apis.google.com",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
@@ -67,7 +73,11 @@ public class FiltroSeguridad extends OncePerRequestFilter {
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
         response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-        response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        // same-origin-allow-popups: permite la ventana emergente de "Continuar con Google"
+        response.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+        if (request.isSecure()) {
+            response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        }
         if (request.getRequestURI().startsWith("/api/")) {
             response.setHeader("Cache-Control", "no-store");
         }
@@ -82,10 +92,11 @@ public class FiltroSeguridad extends OncePerRequestFilter {
             return true; // algunos navegadores no envían Origin en peticiones del mismo sitio
         }
         try {
+            // Se compara con la cabecera Host: funciona igual en local y detrás del proxy HTTPS de la nube
             URI uri = URI.create(origen);
-            int puertoOrigen = uri.getPort() != -1 ? uri.getPort() : ("https".equals(uri.getScheme()) ? 443 : 80);
-            return request.getServerName().equalsIgnoreCase(uri.getHost())
-                    && request.getServerPort() == puertoOrigen;
+            String hostOrigen = uri.getHost() + (uri.getPort() != -1 ? ":" + uri.getPort() : "");
+            String host = request.getHeader("Host");
+            return uri.getHost() != null && host != null && host.equalsIgnoreCase(hostOrigen);
         } catch (IllegalArgumentException e) {
             return false;
         }

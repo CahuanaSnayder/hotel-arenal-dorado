@@ -32,6 +32,20 @@ public class ManejadorErrores {
         }
     }
 
+    /** El cliente o el personal no inició sesión (o venció). */
+    public static class NoAutenticadoException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        public NoAutenticadoException(String mensaje) {
+            super(mensaje);
+        }
+    }
+
+    @ExceptionHandler(NoAutenticadoException.class)
+    ResponseEntity<Mensaje> noAutenticado(NoAutenticadoException e) {
+        return respuesta(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     ResponseEntity<Mensaje> reglaDeNegocio(RuntimeException e) {
         return respuesta(HttpStatus.BAD_REQUEST, e.getMessage());

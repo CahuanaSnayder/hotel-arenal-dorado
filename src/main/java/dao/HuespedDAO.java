@@ -49,6 +49,12 @@ public class HuespedDAO extends DaoBase implements HuespedRepository {
     }
 
     @Override
+    public Huesped buscarPorEmail(String email) {
+        return consultarUno(error("No se pudo buscar el huésped."), this::mapear,
+                "SELECT " + COLUMNAS + " FROM huespedes WHERE LOWER(email)=LOWER(?)", email);
+    }
+
+    @Override
     public boolean actualizar(Huesped h) {
         return actualizar(error("No se pudo actualizar el huésped.")
                         .siDuplicado("Ya existe otro huésped con ese documento o correo."),

@@ -11,6 +11,13 @@ public interface HuespedRepository {
     List<Huesped> listar();
     Huesped buscarPorId(int idHuesped);
     Huesped buscarPorDocumento(String documento);
+
+    /** Busca por correo sin distinguir mayúsculas (cuenta del cliente en la web). */
+    default Huesped buscarPorEmail(String email) {
+        return email == null ? null : listar().stream()
+                .filter(h -> email.trim().equalsIgnoreCase(h.getEmail()))
+                .findFirst().orElse(null);
+    }
     boolean actualizar(Huesped huesped);
     boolean eliminar(int idHuesped);
 }

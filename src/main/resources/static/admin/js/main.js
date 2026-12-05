@@ -5,7 +5,10 @@ import { el, contenido, saludo } from './ui.js';
 import { vistaCatalogo } from './catalogos.js';
 import { vistaReservas, limpiarSeleccion } from './reservas.js';
 import { vistaReportes } from './reportes.js';
+import { vistaUsuarios } from './usuarios.js';
+import { abrirCuenta } from './cuenta.js';
 import { guardarSesion, cerrarSesionLocal } from './sesion.js';
+import { iniciarFirebase, tokenConGoogle, mensajeFirebase } from '../../js/firebase-cliente.js';
 
 const vistas = {
     reservas: vistaReservas,
@@ -13,7 +16,11 @@ const vistas = {
     habitaciones: () => vistaCatalogo('habitaciones'),
     servicios: () => vistaCatalogo('servicios'),
     reportes: vistaReportes,
+    usuarios: vistaUsuarios,
 };
+
+const formularios = ['form-login', 'form-codigo', 'form-olvide', 'form-restablecer'];
+let tokenRestablecer = null;
 
 async function irA(seccion) {
     document.querySelectorAll('#menu button').forEach(b =>
@@ -25,11 +32,19 @@ async function irA(seccion) {
     }
 }
 
-function mostrarLogin() {
+/** Muestra uno de los pasos del acceso (login, código 2FA, olvidé, nueva contraseña). */
+function mostrarPaso(id) {
+    for (const f of formularios) {
+        const form = document.getElementById(f);
+        form.hidden = f !== id;
+        form.querySelectorAll('.error, .ok').forEach(p => { p.textContent = ''; });
+    }
     document.getElementById('vista-app').hidden = true;
     document.getElementById('vista-login').hidden = false;
-    document.querySelector('#form-login input[name=usuario]').focus();
+    document.querySelector('#' + id + ' input')?.focus();
 }
+
+const mostrarLogin = () => mostrarPaso('form-login');
 
 function mostrarApp(sesion) {
     guardarSesion(sesion);
@@ -38,9 +53,19 @@ function mostrarApp(sesion) {
     document.getElementById('rol-usuario').textContent = sesion.rolDescripcion;
     document.getElementById('avatar-usuario').textContent = usuario.charAt(0) || '?';
     document.getElementById('saludo').textContent = saludo();
+    document.getElementById('menu-usuarios').hidden = sesion.rol !== 'ADMIN';
     document.getElementById('vista-login').hidden = true;
     document.getElementById('vista-app').hidden = false;
     irA('reservas');
+}
+
+/** Tras la contraseña o Google: entra, o pide el código si la cuenta tiene 2FA. */
+function continuar(respuesta) {
+    if (respuesta.requiereCodigo) {
+        mostrarPaso('form-codigo');
+    } else {
+        mostrarApp(respuesta);
+    }
 }
 
 async function iniciarSesion(e) {
@@ -49,9 +74,67 @@ async function iniciarSesion(e) {
     const error = document.getElementById('login-error');
     error.textContent = '';
     try {
-        const sesion = await api.post('/auth/login', { usuario: form.usuario.value, contrasena: form.contrasena.value });
+        const r = await api.post('/auth/login', { usuario: form.usuario.value, contrasena: form.contrasena.value });
         form.contrasena.value = '';
+        continuar(r);
+    } catch (err) {
+        error.textContent = err.message;
+    }
+}
+
+async function iniciarConGoogle() {
+    const error = document.getElementById('login-error');
+    error.textContent = '';
+    try {
+        const idToken = await tokenConGoogle();
+        continuar(await api.post('/auth/google', { idToken }));
+    } catch (err) {
+        error.textContent = err.code ? mensajeFirebase(err) : err.message;
+    }
+}
+
+async function enviarCodigo(e) {
+    e.preventDefault();
+    const form = e.target;
+    const error = document.getElementById('codigo-error');
+    error.textContent = '';
+    try {
+        const sesion = await api.post('/auth/codigo', { codigo: form.codigo.value.replace(/\s/g, '') });
+        form.codigo.value = '';
         mostrarApp(sesion);
+    } catch (err) {
+        error.textContent = err.message;
+        form.codigo.select();
+    }
+}
+
+async function solicitarEnlace(e) {
+    e.preventDefault();
+    const form = e.target;
+    document.getElementById('olvide-error').textContent = '';
+    try {
+        const r = await api.post('/auth/olvide', { usuario: form.usuario.value });
+        document.getElementById('olvide-mensaje').textContent = r.mensaje;
+    } catch (err) {
+        document.getElementById('olvide-error').textContent = err.message;
+    }
+}
+
+async function guardarNuevaContrasena(e) {
+    e.preventDefault();
+    const form = e.target;
+    const error = document.getElementById('restablecer-error');
+    if (form.contrasena.value !== form.repetir.value) {
+        error.textContent = 'Las contraseñas no coinciden.';
+        return;
+    }
+    try {
+        const r = await api.post('/auth/restablecer', { token: tokenRestablecer, contrasena: form.contrasena.value });
+        form.reset();
+        tokenRestablecer = null;
+        mostrarLogin();
+        document.getElementById('login-error').textContent = '';
+        alert(r.mensaje);
     } catch (err) {
         error.textContent = err.message;
     }
@@ -66,13 +149,33 @@ async function cerrarSesion() {
 
 alExpirarSesion(mostrarLogin);
 document.getElementById('form-login').addEventListener('submit', iniciarSesion);
+document.getElementById('form-codigo').addEventListener('submit', enviarCodigo);
+document.getElementById('form-olvide').addEventListener('submit', solicitarEnlace);
+document.getElementById('form-restablecer').addEventListener('submit', guardarNuevaContrasena);
+document.getElementById('btn-olvide').addEventListener('click', () => mostrarPaso('form-olvide'));
+document.getElementById('btn-google').addEventListener('click', iniciarConGoogle);
+document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', mostrarLogin));
 document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
+document.getElementById('btn-cuenta').addEventListener('click', abrirCuenta);
 document.getElementById('menu').addEventListener('click', (e) => {
     const seccion = e.target.closest('button')?.dataset.seccion;
     if (seccion) irA(seccion);
 });
 
-// Al cargar: si ya hay sesión, entra directo.
-api.get('/auth/sesion')
-    .then(mostrarApp)
-    .catch(() => mostrarLogin());
+// "Continuar con Google" solo aparece si Firebase está configurado en el servidor.
+iniciarFirebase()
+    .then(listo => { document.getElementById('google-bloque').hidden = !listo; })
+    .catch(() => {});
+
+// Enlace del correo: /admin/#restablecer=<token>. Se quita de la barra de direcciones al leerlo.
+const enlace = location.hash.match(/^#restablecer=([A-Za-z0-9_-]+)$/);
+if (enlace) {
+    tokenRestablecer = enlace[1];
+    history.replaceState(null, '', location.pathname);
+    mostrarPaso('form-restablecer');
+} else {
+    // Al cargar: si ya hay sesión, entra directo.
+    api.get('/auth/sesion')
+        .then(mostrarApp)
+        .catch(() => mostrarLogin());
+}
