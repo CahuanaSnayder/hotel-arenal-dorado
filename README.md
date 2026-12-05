@@ -39,7 +39,7 @@ Documentos:
 - **Restablecer contraseña:** enlace por correo de un solo uso, válido 30 minutos; en la base solo se guarda el hash del token.
 - **Google (Firebase Authentication):** los clientes crean su cuenta con Google o correo y ven/cancelan sus reservas; el personal entra con Google solo si el ADMIN registró su correo. El servidor verifica la firma de cada token.
 - **Usuarios:** el ADMIN crea cuentas, asigna roles y correos, y puede quitar el 2FA a quien perdió su celular.
-- **Roles:** `ADMIN`, `GERENCIA`, `RECEPCION` y `CONSULTA`. El servidor valida cada operación con `security.Permisos`, y el panel oculta lo que el rol no puede hacer.
+- **Roles:** `ADMIN`, `GERENCIA`, `RECEPCION`, `SERVICIOS` (encargado de servicios) y `CONSULTA`. El servidor valida cada operación con `security.Permisos`, y el panel oculta lo que el rol no puede hacer.
 - **Web:** Content-Security-Policy, protección CSRF, anti-clickjacking, cookies `HttpOnly` y `SameSite=Strict`, y errores sin detalles internos.
 - **API pública:** límite de peticiones por IP, trampa para bots, validación completa en el servidor, y no expone datos de huéspedes.
 - **Base de datos:** solo consultas parametrizadas (sin inyección SQL), reservas atómicas (sin doble reserva), restricciones `CHECK` y script opcional de usuario con mínimo privilegio.
@@ -66,7 +66,7 @@ Swing (view) ───────────→ controller ──┘        �
 | GET, POST, PUT, DELETE | `/api/servicios[/{id}]` | Modifican: ADMIN, GERENCIA | Servicios adicionales |
 | GET, POST | `/api/reservas` | Modifican: ADMIN, RECEPCION | Reservas (`/temporadas` lista las temporadas) |
 | POST | `/api/reservas/{id}/confirmar` · `check-in` · `check-out` · `cancelar` | Modifican: ADMIN, RECEPCION | Ciclo de vida (patrón State) |
-| GET, POST, DELETE | `/api/reservas/{id}/consumos` · `/api/consumos/{id}` | Modifican: ADMIN, RECEPCION | Consumos de servicios |
+| GET, POST, DELETE | `/api/reservas/{id}/consumos` · `/api/consumos/{id}` | Modifican: ADMIN, RECEPCION, SERVICIOS | Consumos de servicios |
 | GET | `/api/reportes/huesped/{id}` · `/api/reportes/ocupacion` | Personal | Reportes (Factory Method) |
 | POST | `/api/auth/codigo` · `/api/auth/google` · `/api/auth/olvide` · `/api/auth/restablecer` | Público | 2FA, Google y restablecer contraseña |
 | GET, POST | `/api/cuenta[/contrasena · /dos-pasos/...]` | Personal | Su propia contraseña y 2FA |
@@ -102,6 +102,7 @@ Cuentas creadas por `database/sistema_reservas_hotel.sql`. Para agregarlas a una
 |---|---|
 | `admin` | ADMIN: puede modificar todo |
 | `recepcion` | RECEPCION: huéspedes, reservas, check-in, check-out y consumos |
+| `servicios` | SERVICIOS (encargado de servicios): registra y retira los consumos de las reservas; ve todo lo demás. El ADMIN la crea desde **Usuarios** |
 | `gerencia` | GERENCIA: habitaciones, servicios y precios |
 | `docente` | CONSULTA: ve todo el sistema sin poder modificarlo |
 

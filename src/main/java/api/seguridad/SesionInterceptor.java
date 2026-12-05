@@ -45,7 +45,7 @@ public class SesionInterceptor implements HandlerInterceptor {
             "/api/habitaciones", Modulo.HABITACIONES,
             "/api/servicios", Modulo.SERVICIOS,
             "/api/reservas", Modulo.RESERVAS,
-            "/api/consumos", Modulo.RESERVAS,
+            "/api/consumos", Modulo.CONSUMOS,
             "/api/reportes", Modulo.REPORTES);
 
     @Override
@@ -90,6 +90,9 @@ public class SesionInterceptor implements HandlerInterceptor {
     }
 
     private static Modulo moduloDe(String ruta) {
+        if (ruta.matches("/api/reservas/\\d+/consumos/?")) {
+            return Modulo.CONSUMOS; // consumos de una reserva: no es el módulo de reservas
+        }
         return MODULOS.entrySet().stream()
                 .filter(e -> ruta.equals(e.getKey()) || ruta.startsWith(e.getKey() + "/"))
                 .map(Map.Entry::getValue)

@@ -7,6 +7,11 @@ ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS totp_secreto VARCHAR(64);
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS totp_activo BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_usuarios_email ON usuarios (LOWER(email));
 
+-- Rol "Encargado de servicios" (SERVICIOS): registra y retira consumos.
+ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS chk_usuarios_rol;
+ALTER TABLE usuarios ADD CONSTRAINT chk_usuarios_rol
+    CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'SERVICIOS', 'CONSULTA'));
+
 -- Cambio obligatorio de contraseña: las cuentas que siguen con la contraseña de ejemplo
 -- (la publicada en la documentación) deben cambiarla en su próximo ingreso.
 -- Al cambiarla el hash ya no coincide, así que repetir esta sentencia no vuelve a marcarlas.

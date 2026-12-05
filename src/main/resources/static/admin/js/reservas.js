@@ -222,7 +222,7 @@ function formularioConsumo(reserva, servicios) {
 
 async function panelDeConsumos(reserva, servicios) {
     const consumos = await api.get(`/reservas/${reserva.idReserva}/consumos`);
-    const editable = puede('RESERVAS') && (reserva.estado === 'CONFIRMADA' || reserva.estado === 'EN_CURSO');
+    const editable = puede('CONSUMOS') && (reserva.estado === 'CONFIRMADA' || reserva.estado === 'EN_CURSO');
 
     return el('div', { class: 'tarjeta' },
         el('div', { class: 'tarjeta-cuerpo' },

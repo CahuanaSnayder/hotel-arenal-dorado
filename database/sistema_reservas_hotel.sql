@@ -23,7 +23,7 @@ CREATE TABLE usuarios (
     -- TRUE: la contraseña es inicial o débil; debe cambiarla antes de usar el sistema
     debe_cambiar_contrasena BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT chk_usuarios_rol
-        CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'CONSULTA'))
+        CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'SERVICIOS', 'CONSULTA'))
 );
 
 CREATE UNIQUE INDEX uq_usuarios_email ON usuarios (LOWER(email));

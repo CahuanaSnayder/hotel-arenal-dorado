@@ -218,6 +218,14 @@ public class PruebasLogica {
         verificar(Permisos.puedeModificar(Rol.GERENCIA, Modulo.SERVICIOS)
                         && !Permisos.puedeModificar(Rol.GERENCIA, Modulo.RESERVAS),
                 "GERENCIA gestiona catálogos pero no opera reservas.");
+        verificar(Permisos.puedeModificar(Rol.SERVICIOS, Modulo.CONSUMOS)
+                        && !Permisos.puedeModificar(Rol.SERVICIOS, Modulo.RESERVAS)
+                        && !Permisos.puedeModificar(Rol.SERVICIOS, Modulo.SERVICIOS)
+                        && !Permisos.puedeModificar(Rol.SERVICIOS, Modulo.HUESPEDES),
+                "El encargado de servicios solo registra y retira consumos (no confirma ni cancela reservas).");
+        verificar(Permisos.puedeModificar(Rol.RECEPCION, Modulo.CONSUMOS),
+                "Recepción también puede cargar consumos.");
+        verificar(Rol.desde("servicios") == Rol.SERVICIOS, "El rol SERVICIOS se lee desde la base de datos.");
         verificar(Permisos.modificables(Rol.CONSULTA).isEmpty(), "CONSULTA no puede modificar nada.");
         verificar(Rol.desde("desconocido") == Rol.CONSULTA, "Un rol desconocido recibe el mínimo de permisos.");
     }

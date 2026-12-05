@@ -7,6 +7,7 @@ public enum Rol {
     ADMIN("Administrador"),
     GERENCIA("Gerencia"),
     RECEPCION("Recepción"),
+    SERVICIOS("Encargado de servicios"),
     CONSULTA("Solo consulta");
 
     private final String descripcion;

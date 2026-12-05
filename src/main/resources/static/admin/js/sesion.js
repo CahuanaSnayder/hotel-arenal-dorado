@@ -15,7 +15,7 @@ export function usuarioActual() {
     return actual;
 }
 
-/** true si el rol puede modificar el módulo (HUESPEDES, HABITACIONES, SERVICIOS, RESERVAS). */
+/** true si el rol puede modificar el módulo (HUESPEDES, HABITACIONES, SERVICIOS, RESERVAS, CONSUMOS). */
 export function puede(modulo) {
     return Boolean(actual?.modificables?.includes(modulo));
 }

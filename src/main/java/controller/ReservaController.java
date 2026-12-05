@@ -70,12 +70,12 @@ public class ReservaController extends ControladorBase {
     }
 
     public boolean agregarConsumo(int idReserva, int idServicio, int cantidad) {
-        return modificar(Modulo.RESERVAS, () -> facade.agregarConsumo(idReserva, idServicio, cantidad),
+        return modificar(Modulo.CONSUMOS, () -> facade.agregarConsumo(idReserva, idServicio, cantidad),
                 "Servicio agregado y total recalculado.");
     }
 
     public boolean eliminarConsumo(int idConsumo) {
-        return modificar(Modulo.RESERVAS, () -> facade.eliminarConsumo(idConsumo), "Servicio retirado y total recalculado.");
+        return modificar(Modulo.CONSUMOS, () -> facade.eliminarConsumo(idConsumo), "Servicio retirado y total recalculado.");
     }
 
     public List<ConsumoServicio> listarConsumos(int idReserva) {
