@@ -41,7 +41,7 @@ public class UsuarioRestController {
     public List<UsuarioVista> listar() {
         return usuarios.listar().stream()
                 .map(u -> new UsuarioVista(u.getIdUsuario(), u.getUsuario(), u.getEmail(), u.getRol().name(),
-                        u.getRol().getDescripcion(), u.isTotpActivo()))
+                        u.getRol().getDescripcion(), u.isTotpActivo(), u.isDebeCambiarContrasena()))
                 .toList();
     }
 

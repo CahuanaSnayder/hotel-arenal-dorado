@@ -80,6 +80,7 @@ public class PruebasLogica {
         probarDosPasos();
         probarRestablecimiento();
         probarAdministracionUsuarios();
+        probarCambioObligatorio();
         probarCuentaCliente();
         probarConfiguracionNube();
         System.out.println("PRUEBAS OK: Singleton, Builder, Factory Method, Adapter, Facade, "
@@ -422,6 +423,31 @@ public class PruebasLogica {
                 "Un correo de Google no registrado no entra al panel.");
     }
 
+    private static void probarCambioObligatorio() {
+        UsuariosEnMemoria repo = new UsuariosEnMemoria();
+        UsuarioService usuarios = new UsuarioService(repo);
+        CuentaService cuentas = new CuentaService(repo);
+        AuthService auth = new AuthService(repo);
+
+        Usuario nuevo = usuarios.registrar("lucia", null, "RECEPCION", "Inicial2026");
+        verificar(nuevo.isDebeCambiarContrasena(),
+                "Una cuenta creada por el administrador debe cambiar la contraseña que él eligió.");
+        esperarError(() -> cuentas.cambiarContrasena(nuevo.getIdUsuario(), "Inicial2026", "Inicial2026"),
+                "La contraseña nueva no puede ser igual a la actual.");
+        esperarError(() -> cuentas.cambiarContrasena(nuevo.getIdUsuario(), "Inicial2026", "Oasis956$"),
+                "No se aceptan las contraseñas de ejemplo publicadas.");
+        cuentas.cambiarContrasena(nuevo.getIdUsuario(), "Inicial2026", "Medanos2026");
+        verificar(!repo.buscarPorId(nuevo.getIdUsuario()).isDebeCambiarContrasena(),
+                "Al cambiarla, el usuario ya puede usar el sistema.");
+
+        Usuario debil = new Usuario(0, "admin", util.PasswordUtil.hash("admin"), Rol.ADMIN);
+        repo.registrar(debil);
+        verificar(auth.iniciarSesion("admin", "admin", "prueba").isDebeCambiarContrasena(),
+                "Ingresar con una contraseña débil obliga a cambiarla.");
+        verificar(!auth.iniciarSesion("lucia", "Medanos2026", "prueba").isDebeCambiarContrasena(),
+                "Con una contraseña segura no se pide el cambio.");
+    }
+
     private static void probarCuentaCliente() {
         Memoria memoria = new Memoria();
         Clock reloj = Clock.fixed(HOY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
@@ -478,7 +504,13 @@ public class PruebasLogica {
         }
         public boolean actualizarDatos(Usuario u) { return datos.put(u.getIdUsuario(), u) != null; }
         public boolean eliminar(int id) { return datos.remove(id) != null; }
-        public boolean actualizarContrasena(int id, String hash) { datos.get(id).setContrasena(hash); return true; }
+        public boolean actualizarContrasena(int id, String hash) {
+            datos.get(id).setContrasena(hash);
+            datos.get(id).setDebeCambiarContrasena(false);
+            return true;
+        }
+        @Override
+        public boolean marcarCambioObligatorio(int id) { datos.get(id).setDebeCambiarContrasena(true); return true; }
         public boolean actualizarTotp(int id, String secreto, boolean activo) {
             datos.get(id).setTotpSecreto(secreto);
             datos.get(id).setTotpActivo(activo);

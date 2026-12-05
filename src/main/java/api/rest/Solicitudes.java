@@ -28,7 +28,7 @@ public final class Solicitudes {
 
     /** Usuario conectado: el panel usa el rol y los módulos para mostrar u ocultar botones. */
     public record Sesion(String usuario, String rol, String rolDescripcion, List<String> modificables,
-                         String email, boolean dosPasos) { }
+                         String email, boolean dosPasos, boolean debeCambiarContrasena) { }
 
     // ---------- Cuentas: 2FA, Google, restablecer contraseña ----------
 
@@ -53,7 +53,7 @@ public final class Solicitudes {
 
     /** Usuario del personal tal como lo ve el administrador (sin contraseña ni clave 2FA). */
     public record UsuarioVista(int idUsuario, String usuario, String email, String rol, String rolDescripcion,
-                               boolean dosPasos) { }
+                               boolean dosPasos, boolean debeCambiarContrasena) { }
 
     public record Opcion(String valor, String texto) { }
 

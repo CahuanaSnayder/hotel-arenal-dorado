@@ -12,7 +12,7 @@ import java.util.List;
 /** Implementación PostgreSQL del contrato UsuarioRepository. */
 public class UsuarioDAO extends DaoBase implements UsuarioRepository {
 
-    private static final String COLUMNAS = "id_usuario,usuario,contrasena,rol,email,totp_secreto,totp_activo";
+    private static final String COLUMNAS = "id_usuario,usuario,contrasena,rol,email,totp_secreto,totp_activo,debe_cambiar_contrasena";
 
     public UsuarioDAO(ConexionPostgres conexion) {
         super(conexion);
@@ -46,8 +46,8 @@ public class UsuarioDAO extends DaoBase implements UsuarioRepository {
     public boolean registrar(Usuario u) {
         Integer id = insertar(error("No se pudo registrar el usuario.")
                         .siDuplicado("Ya existe un usuario con ese nombre o correo."),
-                "INSERT INTO usuarios (usuario,contrasena,rol,email) VALUES (?,?,?,?)",
-                u.getUsuario(), u.getContrasena(), u.getRol().name(), u.getEmail());
+                "INSERT INTO usuarios (usuario,contrasena,rol,email,debe_cambiar_contrasena) VALUES (?,?,?,?,?)",
+                u.getUsuario(), u.getContrasena(), u.getRol().name(), u.getEmail(), u.isDebeCambiarContrasena());
         if (id == null) {
             return false;
         }
@@ -72,7 +72,14 @@ public class UsuarioDAO extends DaoBase implements UsuarioRepository {
     @Override
     public boolean actualizarContrasena(int idUsuario, String contrasenaHash) {
         return actualizar(error("No se pudo actualizar la contraseña."),
-                "UPDATE usuarios SET contrasena=? WHERE id_usuario=?", contrasenaHash, idUsuario);
+                "UPDATE usuarios SET contrasena=?, debe_cambiar_contrasena=FALSE WHERE id_usuario=?",
+                contrasenaHash, idUsuario);
+    }
+
+    @Override
+    public boolean marcarCambioObligatorio(int idUsuario) {
+        return actualizar(error("No se pudo actualizar el usuario."),
+                "UPDATE usuarios SET debe_cambiar_contrasena=TRUE WHERE id_usuario=?", idUsuario);
     }
 
     @Override
@@ -87,6 +94,7 @@ public class UsuarioDAO extends DaoBase implements UsuarioRepository {
         u.setEmail(rs.getString("email"));
         u.setTotpSecreto(rs.getString("totp_secreto"));
         u.setTotpActivo(rs.getBoolean("totp_activo"));
+        u.setDebeCambiarContrasena(rs.getBoolean("debe_cambiar_contrasena"));
         return u;
     }
 }

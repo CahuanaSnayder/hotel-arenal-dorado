@@ -95,14 +95,23 @@ Todas las consultas (GET) del panel están permitidas a cualquier rol con sesió
 
 ## Usuarios
 
-Cuentas de prueba creadas por `database/sistema_reservas_hotel.sql`. Para agregarlas a una base que ya existe, ejecutar `database/usuarios.sql`.
+Cuentas creadas por `database/sistema_reservas_hotel.sql`. Para agregarlas a una base que ya existe, ejecutar `database/usuarios.sql`.
 
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin` | `admin` | ADMIN: puede modificar todo |
-| `recepcion` | `Oasis956$` | RECEPCION: huéspedes, reservas, check-in, check-out y consumos |
-| `gerencia` | `Oasis201$` | GERENCIA: habitaciones, servicios y precios |
-| `docente` | `Oasis690$` | CONSULTA: ve todo el sistema sin poder modificarlo |
+| Usuario | Rol |
+|---|---|
+| `admin` | ADMIN: puede modificar todo |
+| `recepcion` | RECEPCION: huéspedes, reservas, check-in, check-out y consumos |
+| `gerencia` | GERENCIA: habitaciones, servicios y precios |
+| `docente` | CONSULTA: ve todo el sistema sin poder modificarlo |
+
+Las contraseñas iniciales las entrega el responsable del sistema y **no se publican**. Por seguridad:
+
+- **Cambio obligatorio:** una cuenta con la contraseña inicial, con una contraseña débil o creada por el
+  ADMIN debe elegir una nueva en su primer ingreso (web y escritorio). Hasta hacerlo, el servidor
+  rechaza cualquier otra operación (403).
+- **Política:** mínimo 8 caracteres, letras y números, sin el nombre de usuario, distinta de la actual
+  y fuera de una lista de contraseñas conocidas.
+- En **Usuarios** el ADMIN ve qué cuentas aún deben cambiar su contraseña.
 
 Para cambiar el rol de un usuario: `UPDATE usuarios SET rol = 'ADMIN' WHERE usuario = 'docente';`
 

@@ -33,6 +33,7 @@ public class UsuarioService {
         PoliticaContrasena.validar(contrasena, usuario.trim());
         Usuario u = new Usuario(0, usuario.trim(), PasswordUtil.hash(contrasena), rolValido(rol));
         u.setEmail(normalizarEmail(email));
+        u.setDebeCambiarContrasena(true); // la eligió el administrador: el dueño debe cambiarla al ingresar
         if (!repository.registrar(u)) {
             throw new IllegalStateException("No se pudo registrar el usuario.");
         }

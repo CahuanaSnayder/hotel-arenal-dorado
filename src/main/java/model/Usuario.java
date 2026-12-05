@@ -11,6 +11,7 @@ public class Usuario {
     private String email;
     private String totpSecreto;
     private boolean totpActivo;
+    private boolean debeCambiarContrasena;
 
     public Usuario() {
     }
@@ -41,4 +42,7 @@ public class Usuario {
     /** true si la cuenta exige el código de la app autenticadora al iniciar sesión (2FA). */
     public boolean isTotpActivo() { return totpActivo; }
     public void setTotpActivo(boolean totpActivo) { this.totpActivo = totpActivo; }
+    /** true si la contraseña es inicial o débil: solo puede cambiarla hasta que lo haga. */
+    public boolean isDebeCambiarContrasena() { return debeCambiarContrasena; }
+    public void setDebeCambiarContrasena(boolean debeCambiarContrasena) { this.debeCambiarContrasena = debeCambiarContrasena; }
 }

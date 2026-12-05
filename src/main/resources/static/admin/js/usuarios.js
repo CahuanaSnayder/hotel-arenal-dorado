@@ -36,6 +36,8 @@ export async function vistaUsuarios() {
         { titulo: 'Usuario', valor: u => u.usuario },
         { titulo: 'Correo', valor: u => u.email || '—' },
         { titulo: 'Rol', valor: u => u.rolDescripcion },
+        { titulo: 'Contraseña', valor: u => el('span', { class: 'insignia' + (u.debeCambiarContrasena ? '' : ' si') },
+            u.debeCambiarContrasena ? 'Debe cambiarla' : 'Cambiada') },
         { titulo: '2 pasos', valor: u => el('span', { class: 'insignia' + (u.dosPasos ? ' si' : '') }, u.dosPasos ? 'Activa' : 'No') },
         {
             titulo: 'Acciones', acciones: true, valor: u => [

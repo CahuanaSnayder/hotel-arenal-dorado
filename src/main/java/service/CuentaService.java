@@ -44,6 +44,9 @@ public class CuentaService {
             throw new IllegalArgumentException("La contraseña actual no es correcta.");
         }
         PoliticaContrasena.validar(nueva, u.getUsuario());
+        if (PasswordUtil.verificar(nueva, u.getContrasena())) {
+            throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual.");
+        }
         repository.actualizarContrasena(idUsuario, PasswordUtil.hash(nueva));
     }
 

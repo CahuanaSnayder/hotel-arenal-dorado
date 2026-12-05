@@ -169,6 +169,9 @@ public class AuthRestController {
         sesion.setAttribute(SesionInterceptor.ATRIBUTO_ID, usuario.getIdUsuario());
         sesion.setAttribute(SesionInterceptor.ATRIBUTO_USUARIO, usuario.getUsuario());
         sesion.setAttribute(SesionInterceptor.ATRIBUTO_ROL, usuario.getRol());
+        if (usuario.isDebeCambiarContrasena()) {
+            sesion.setAttribute(SesionInterceptor.ATRIBUTO_CAMBIO_OBLIGATORIO, Boolean.TRUE);
+        }
         LOG.info("Inicio de sesión: usuario={} rol={} método={} ip={}", usuario.getUsuario(), usuario.getRol(),
                 metodo, request.getRemoteAddr());
         return vista(usuario);
@@ -187,7 +190,7 @@ public class AuthRestController {
         Rol rol = u.getRol();
         return new Sesion(u.getUsuario(), rol.name(), rol.getDescripcion(),
                 Permisos.modificables(rol).stream().map(Enum::name).sorted().toList(),
-                u.getEmail(), u.isTotpActivo());
+                u.getEmail(), u.isTotpActivo(), u.isDebeCambiarContrasena());
     }
 
     private static void controlar(LimitadorIntentos limitador, HttpServletRequest request) {

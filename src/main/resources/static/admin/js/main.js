@@ -19,7 +19,7 @@ const vistas = {
     usuarios: vistaUsuarios,
 };
 
-const formularios = ['form-login', 'form-codigo', 'form-olvide', 'form-restablecer'];
+const formularios = ['form-login', 'form-codigo', 'form-olvide', 'form-restablecer', 'form-cambio-obligatorio'];
 let tokenRestablecer = null;
 
 async function irA(seccion) {
@@ -47,6 +47,11 @@ function mostrarPaso(id) {
 const mostrarLogin = () => mostrarPaso('form-login');
 
 function mostrarApp(sesion) {
+    if (sesion.debeCambiarContrasena) {
+        // El servidor no deja usar nada más hasta que la cambie.
+        mostrarPaso('form-cambio-obligatorio');
+        return;
+    }
     guardarSesion(sesion);
     const usuario = sesion.usuario;
     document.getElementById('nombre-usuario').textContent = usuario;
@@ -140,6 +145,24 @@ async function guardarNuevaContrasena(e) {
     }
 }
 
+async function cambiarObligatorio(e) {
+    e.preventDefault();
+    const form = e.target;
+    const error = document.getElementById('cambio-error');
+    error.textContent = '';
+    if (form.nueva.value !== form.repetir.value) {
+        error.textContent = 'Las contraseñas nuevas no coinciden.';
+        return;
+    }
+    try {
+        await api.post('/cuenta/contrasena', { actual: form.actual.value, nueva: form.nueva.value });
+        form.reset();
+        mostrarApp(await api.get('/auth/sesion'));
+    } catch (err) {
+        error.textContent = err.message;
+    }
+}
+
 async function cerrarSesion() {
     await api.post('/auth/logout').catch(() => {});
     limpiarSeleccion();
@@ -156,6 +179,8 @@ document.getElementById('btn-olvide').addEventListener('click', () => mostrarPas
 document.getElementById('btn-google').addEventListener('click', iniciarConGoogle);
 document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', mostrarLogin));
 document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
+document.getElementById('form-cambio-obligatorio').addEventListener('submit', cambiarObligatorio);
+document.getElementById('btn-cambio-salir').addEventListener('click', cerrarSesion);
 document.getElementById('btn-cuenta').addEventListener('click', abrirCuenta);
 document.getElementById('menu').addEventListener('click', (e) => {
     const seccion = e.target.closest('button')?.dataset.seccion;

@@ -3,6 +3,7 @@ package service;
 import model.Usuario;
 import repository.UsuarioRepository;
 import security.LimitadorIntentos;
+import security.PoliticaContrasena;
 import security.Totp;
 import util.PasswordUtil;
 
@@ -86,6 +87,11 @@ public class AuthService {
         intentosFallidos.reiniciar(clave);
         if (!PasswordUtil.esHash(encontrado.getContrasena())) {
             repository.actualizarContrasena(encontrado.getIdUsuario(), PasswordUtil.hash(contrasena));
+        }
+        if (!encontrado.isDebeCambiarContrasena() && !PoliticaContrasena.cumple(contrasena, encontrado.getUsuario())) {
+            // Contraseña débil (por ejemplo, la de fábrica): queda obligado a cambiarla antes de continuar.
+            repository.marcarCambioObligatorio(encontrado.getIdUsuario());
+            encontrado.setDebeCambiarContrasena(true);
         }
         return encontrado;
     }

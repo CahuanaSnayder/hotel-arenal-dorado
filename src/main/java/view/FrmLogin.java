@@ -84,13 +84,38 @@ public class FrmLogin extends JFrame {
         String contrasena = new String(txtContrasena.getPassword());
         if (controller.auth().iniciarSesion(usuario, contrasena, () -> JOptionPane.showInputDialog(this,
                 "Ingrese el código de 6 dígitos de su app autenticadora:", "Verificación en dos pasos",
-                JOptionPane.QUESTION_MESSAGE))) {
+                JOptionPane.QUESTION_MESSAGE), this::pedirNuevaContrasena)) {
             new MenuPrincipal(controller, usuario.trim()).setVisible(true);
             dispose();
         } else {
             JOptionPane.showMessageDialog(this, controller.getUltimoMensaje(),
                     "Acceso denegado", JOptionPane.WARNING_MESSAGE);
             txtContrasena.setText("");
+        }
+    }
+
+    /** Cambio obligatorio: pide la contraseña nueva dos veces. Devuelve null si el usuario cancela. */
+    private String pedirNuevaContrasena(String motivo) {
+        String mensaje = motivo;
+        while (true) {
+            JPasswordField nueva = new JPasswordField(20);
+            JPasswordField repetir = new JPasswordField(20);
+            JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
+            panel.add(new JLabel("<html><body style='width:300px'>" + mensaje + "</body></html>"));
+            panel.add(new JLabel("Nueva contraseña:"));
+            panel.add(nueva);
+            panel.add(new JLabel("Repita la nueva contraseña:"));
+            panel.add(repetir);
+            int opcion = JOptionPane.showConfirmDialog(this, panel, "Cambie su contraseña",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (opcion != JOptionPane.OK_OPTION) {
+                return null;
+            }
+            String uno = new String(nueva.getPassword());
+            if (uno.equals(new String(repetir.getPassword()))) {
+                return uno;
+            }
+            mensaje = "Las contraseñas no coinciden. Intente de nuevo.";
         }
     }
 }

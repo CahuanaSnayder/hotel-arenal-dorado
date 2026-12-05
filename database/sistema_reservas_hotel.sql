@@ -20,6 +20,8 @@ CREATE TABLE usuarios (
     -- Verificación en dos pasos (TOTP, app autenticadora)
     totp_secreto VARCHAR(64),
     totp_activo BOOLEAN NOT NULL DEFAULT FALSE,
+    -- TRUE: la contraseña es inicial o débil; debe cambiarla antes de usar el sistema
+    debe_cambiar_contrasena BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT chk_usuarios_rol
         CHECK (rol IN ('ADMIN', 'GERENCIA', 'RECEPCION', 'CONSULTA'))
 );

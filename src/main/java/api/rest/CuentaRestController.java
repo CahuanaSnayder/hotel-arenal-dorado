@@ -41,6 +41,7 @@ public class CuentaRestController {
     @PostMapping("/contrasena")
     public Mensaje cambiarContrasena(@RequestBody CambioContrasena d, HttpSession sesion) {
         cuentas.cambiarContrasena(id(sesion), d.actual(), d.nueva());
+        sesion.removeAttribute(SesionInterceptor.ATRIBUTO_CAMBIO_OBLIGATORIO);
         LOG.info("Contraseña cambiada: usuario={}", sesion.getAttribute(SesionInterceptor.ATRIBUTO_USUARIO));
         return new Mensaje("Contraseña actualizada.");
     }

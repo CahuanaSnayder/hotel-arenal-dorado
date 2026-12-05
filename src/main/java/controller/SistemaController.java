@@ -21,7 +21,7 @@ public class SistemaController {
     private final ReporteController reportes;
 
     public SistemaController(ContenedorDependencias contenedor) {
-        auth = new AuthController(contenedor.authService(), contexto);
+        auth = new AuthController(contenedor.authService(), contenedor.cuentaService(), contexto);
         huespedes = new HuespedController(contenedor.huespedService(), contexto);
         habitaciones = new HabitacionController(contenedor.habitacionService(), contexto);
         servicios = new ServicioController(contenedor.servicioHotelService(), contexto);

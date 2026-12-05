@@ -28,6 +28,11 @@ public class Main {
             ));
             return;
         }
+        try {
+            new config.InicializadorBaseDatos(conexion).preparar(); // crea o actualiza las tablas
+        } catch (RuntimeException e) {
+            System.err.println("Aviso: no se pudo actualizar la base de datos: " + e.getMessage());
+        }
 
         // Composition Root: el grafo de objetos se arma una sola vez y se reutiliza en cada sesión.
         SistemaController controller = new SistemaController(ContenedorDependencias.postgres(conexion));

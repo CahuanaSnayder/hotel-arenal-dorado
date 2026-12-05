@@ -2,7 +2,7 @@
 -- Se puede ejecutar sobre una base ya creada (no borra datos).
 -- Requiere la columna rol: ejecutar antes database/migracion_seguridad.sql si la base es anterior.
 -- Las contraseñas están guardadas como hash PBKDF2-HMAC-SHA256 (util.PasswordUtil).
--- Las credenciales de prueba están en el README, sección "Usuarios".
+-- Las contraseñas iniciales no se publican; cada usuario debe cambiarla en su primer ingreso.
 
 INSERT INTO usuarios (usuario, contrasena, rol) VALUES
 ('recepcion', 'pbkdf2_sha256$120000$Z8JSn04zjvrA3GVuAT3p+Q==$rAPjnpa0/bFRgkXOlrwtBsPIsLMXpMNPfjWAoDCHWDA=', 'RECEPCION'),
