@@ -3,9 +3,7 @@ package controller;
 import model.Usuario;
 import service.AuthService;
 import service.CuentaService;
-
-import java.util.function.Function;
-import java.util.function.Supplier;
+import service.CuentaService.ConfiguracionTotp;
 
 /** GRASP Controller: inicio y cierre de sesión en la interfaz Swing. */
 public class AuthController extends ControladorBase {
@@ -22,24 +20,25 @@ public class AuthController extends ControladorBase {
     }
 
     /**
-     * @param pedirCodigo          se llama solo si la cuenta tiene verificación en dos pasos; devuelve el
-     *                             código de la app autenticadora (o null si el usuario canceló).
-     * @param pedirNuevaContrasena se llama si la contraseña es inicial o débil; recibe el motivo (o el error
-     *                             del intento anterior) y devuelve la contraseña nueva (o null si canceló).
+     * Pasos: contraseña → código 2FA (si la tiene) → cambio obligatorio de contraseña (si es inicial
+     * o débil) → configurar la verificación en dos pasos (si es obligatoria y no la tiene).
+     * Solo al completar todos se abre la sesión.
      */
-    public boolean iniciarSesion(String usuario, String contrasena, Supplier<String> pedirCodigo,
-                                 Function<String, String> pedirNuevaContrasena) {
+    public boolean iniciarSesion(String usuario, String contrasena, PasosInicioSesion pasos) {
         return ejecutar(() -> {
             Usuario u = authService.iniciarSesion(usuario, contrasena, ORIGEN);
             if (authService.requiereSegundoFactor(u)) {
-                String codigo = pedirCodigo.get();
+                String codigo = pasos.pedirCodigo();
                 if (codigo == null) {
                     throw new IllegalArgumentException("Inicio de sesión cancelado.");
                 }
                 authService.verificarSegundoFactor(u, codigo, ORIGEN);
             }
             if (u.isDebeCambiarContrasena()) {
-                cambiarObligatoria(u, contrasena, pedirNuevaContrasena);
+                cambiarObligatoria(u, contrasena, pasos);
+            }
+            if (authService.debeConfigurarDosPasos(u)) {
+                configurarDosPasos(u, pasos);
             }
             contexto().iniciar(u);
             return true;
@@ -47,11 +46,11 @@ public class AuthController extends ControladorBase {
     }
 
     /** No deja entrar hasta que elija una contraseña válida o cancele. */
-    private void cambiarObligatoria(Usuario u, String actual, Function<String, String> pedirNuevaContrasena) {
+    private void cambiarObligatoria(Usuario u, String actual, PasosInicioSesion pasos) {
         String motivo = "Su contraseña es inicial o débil. Elija una nueva: mínimo 8 caracteres, "
                 + "con letras y números, sin su nombre de usuario.";
         while (true) {
-            String nueva = pedirNuevaContrasena.apply(motivo);
+            String nueva = pasos.pedirNuevaContrasena(motivo);
             if (nueva == null) {
                 throw new IllegalArgumentException("Debe cambiar su contraseña para ingresar.");
             }
@@ -61,6 +60,27 @@ public class AuthController extends ControladorBase {
                 return;
             } catch (IllegalArgumentException e) {
                 motivo = e.getMessage();
+            }
+        }
+    }
+
+    /** No deja entrar hasta que la app autenticadora quede vinculada con un código correcto, o cancele. */
+    private void configurarDosPasos(Usuario u, PasosInicioSesion pasos) {
+        ConfiguracionTotp configuracion = cuentas.prepararTotp(u.getIdUsuario());
+        String mensaje = "La verificación en dos pasos es obligatoria. Escanee el código QR con Google "
+                + "Authenticator o Microsoft Authenticator y escriba el código de 6 dígitos.";
+        while (true) {
+            String codigo = pasos.configurarDosPasos(configuracion, mensaje);
+            if (codigo == null) {
+                throw new IllegalArgumentException("Debe activar la verificación en dos pasos para ingresar.");
+            }
+            try {
+                cuentas.activarTotp(u.getIdUsuario(), configuracion.secreto(), codigo.replaceAll("\\s", ""));
+                u.setTotpSecreto(configuracion.secreto());
+                u.setTotpActivo(true);
+                return;
+            } catch (IllegalArgumentException e) {
+                mensaje = e.getMessage();
             }
         }
     }

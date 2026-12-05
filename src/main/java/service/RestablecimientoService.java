@@ -37,15 +37,16 @@ public class RestablecimientoService {
     private final UsuarioRepository usuarios;
     private final TokenRepository tokens;
     private final EnviadorCorreo correo;
-    private final String urlBase;
+    /** Dirección completa del panel del personal (puede ser una ruta secreta). */
+    private final String urlPanel;
     private final Clock reloj;
 
     public RestablecimientoService(UsuarioRepository usuarios, TokenRepository tokens, EnviadorCorreo correo,
-                                   String urlBase, Clock reloj) {
+                                   String urlPanel, Clock reloj) {
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.correo = correo;
-        this.urlBase = urlBase.endsWith("/") ? urlBase.substring(0, urlBase.length() - 1) : urlBase;
+        this.urlPanel = urlPanel.endsWith("/") ? urlPanel.substring(0, urlPanel.length() - 1) : urlPanel;
         this.reloj = reloj;
     }
 
@@ -62,7 +63,7 @@ public class RestablecimientoService {
             correo.enviar(u.getEmail(), u.getUsuario(), "Restablecer contraseña · Hotel Arenal Dorado",
                     "Hola " + u.getUsuario() + ". Para elegir una nueva contraseña abra este enlace "
                             + "(vence en " + VIGENCIA.toMinutes() + " minutos y sirve una sola vez): "
-                            + urlBase + "/admin/#restablecer=" + token
+                            + urlPanel + "/#restablecer=" + token
                             + "  Si usted no lo pidió, ignore este correo: su contraseña no cambia.");
         }
         return RESPUESTA;

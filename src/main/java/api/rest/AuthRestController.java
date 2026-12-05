@@ -148,7 +148,7 @@ public class AuthRestController {
         if (!(id instanceof Integer idUsuario)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new Mensaje("Debe iniciar sesión."));
         }
-        return ResponseEntity.ok(vista(cuentas.obtener(idUsuario)));
+        return ResponseEntity.ok(vista(cuentas.obtener(idUsuario), authService.isDosPasosObligatorio()));
     }
 
     // ----- Ayudantes -----
@@ -172,9 +172,12 @@ public class AuthRestController {
         if (usuario.isDebeCambiarContrasena()) {
             sesion.setAttribute(SesionInterceptor.ATRIBUTO_CAMBIO_OBLIGATORIO, Boolean.TRUE);
         }
+        if (authService.debeConfigurarDosPasos(usuario)) {
+            sesion.setAttribute(SesionInterceptor.ATRIBUTO_CONFIGURAR_DOS_PASOS, Boolean.TRUE);
+        }
         LOG.info("Inicio de sesión: usuario={} rol={} método={} ip={}", usuario.getUsuario(), usuario.getRol(),
                 metodo, request.getRemoteAddr());
-        return vista(usuario);
+        return vista(usuario, authService.isDosPasosObligatorio());
     }
 
     /** Nueva sesión con nuevo id en cada paso: evita la fijación de sesión. */
@@ -186,11 +189,12 @@ public class AuthRestController {
         return request.getSession(true);
     }
 
-    static Sesion vista(Usuario u) {
+    static Sesion vista(Usuario u, boolean dosPasosObligatorio) {
         Rol rol = u.getRol();
         return new Sesion(u.getUsuario(), rol.name(), rol.getDescripcion(),
                 Permisos.modificables(rol).stream().map(Enum::name).sorted().toList(),
-                u.getEmail(), u.isTotpActivo(), u.isDebeCambiarContrasena());
+                u.getEmail(), u.isTotpActivo(), u.isDebeCambiarContrasena(),
+                dosPasosObligatorio, dosPasosObligatorio && !u.isTotpActivo());
     }
 
     private static void controlar(LimitadorIntentos limitador, HttpServletRequest request) {

@@ -66,11 +66,21 @@ Se usa la API HTTPS de Brevo y no SMTP porque muchos proveedores y redes bloquea
 
 El mismo `Dockerfile` sirve en Railway o Render: crear un PostgreSQL, poner `DATABASE_URL`, `COOKIE_SEGURA=true` y las variables de arriba.
 
-## 4. Verificación en dos pasos (personal)
+## 4. Verificación en dos pasos (obligatoria para el personal)
 
-En el panel, botón ⚙ (**Mi cuenta y seguridad**) → **Activar verificación en dos pasos** → escanear el
-QR con Google Authenticator o Microsoft Authenticator → escribir el código. Si alguien pierde el
-celular, el ADMIN puede quitarle el 2FA desde **Usuarios**.
+Es obligatoria para todas las cuentas del personal (`DOS_PASOS_OBLIGATORIO=true`, valor por defecto).
+En el primer ingreso, después de cambiar la contraseña inicial, el sistema muestra un QR: se escanea con
+Google Authenticator o Microsoft Authenticator y se escribe el código. Hasta hacerlo, el servidor no
+permite ninguna otra operación. Si alguien pierde el celular, el ADMIN le reinicia el 2FA desde
+**Usuarios** y en su siguiente ingreso lo vuelve a configurar.
+
+## 5. Ruta secreta del panel
+
+Con `PANEL_RUTA` (por ejemplo `acceso-7f3k9q`) el panel queda en `https://<dominio>/acceso-7f3k9q/` y
+`/admin` responde 404, así los robots que prueban `/admin` en todos los sitios no encuentran el login.
+Los intentos de abrir `/admin` quedan en el registro. La web pública no enlaza al panel.
+Es una capa adicional: la seguridad real está en la contraseña, la verificación en dos pasos, los
+roles y el bloqueo por intentos.
 
 ## Ejecutar en local
 

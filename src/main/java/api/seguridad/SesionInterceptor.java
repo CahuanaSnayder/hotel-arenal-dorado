@@ -17,6 +17,7 @@ import java.util.Set;
  * Autenticación y autorización de la API del panel:
  * - Sin sesión iniciada → 401.
  * - Contraseña inicial o débil → 403 en todo, salvo consultar su cuenta y cambiar la contraseña.
+ * - Sin verificación en dos pasos (obligatoria) → 403 en todo, salvo configurarla.
  * - "/api/cuenta" (su propia contraseña y 2FA): cualquier usuario con sesión.
  * - "/api/usuarios" (cuentas del personal): solo ADMIN, incluso para consultar.
  * - Con sesión, las demás consultas (GET) están permitidas a todos los roles.
@@ -32,6 +33,11 @@ public class SesionInterceptor implements HandlerInterceptor {
     public static final String ATRIBUTO_ROL = "rol";
     /** Presente mientras el usuario no cambie su contraseña inicial o débil. */
     public static final String ATRIBUTO_CAMBIO_OBLIGATORIO = "debeCambiarContrasena";
+    /** Presente mientras el usuario no configure la verificación en dos pasos obligatoria. */
+    public static final String ATRIBUTO_CONFIGURAR_DOS_PASOS = "debeConfigurarDosPasos";
+
+    private static final Set<String> RUTAS_CONFIGURAR_DOS_PASOS =
+            Set.of("/api/cuenta", "/api/cuenta/dos-pasos/preparar", "/api/cuenta/dos-pasos/activar");
 
     private static final Set<String> METODOS_LECTURA = Set.of("GET", "HEAD");
 
@@ -59,6 +65,11 @@ public class SesionInterceptor implements HandlerInterceptor {
                 && !ruta.equals("/api/cuenta") && !ruta.equals("/api/cuenta/contrasena")) {
             RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN,
                     "Debe cambiar su contraseña antes de usar el sistema.");
+            return false;
+        }
+        if (sesion.getAttribute(ATRIBUTO_CONFIGURAR_DOS_PASOS) != null && !RUTAS_CONFIGURAR_DOS_PASOS.contains(ruta)) {
+            RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN,
+                    "Debe activar la verificación en dos pasos antes de usar el sistema.");
             return false;
         }
         if (ruta.equals("/api/cuenta") || ruta.startsWith("/api/cuenta/")) {

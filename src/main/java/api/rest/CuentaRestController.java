@@ -35,7 +35,7 @@ public class CuentaRestController {
 
     @GetMapping
     public Sesion datos(HttpSession sesion) {
-        return AuthRestController.vista(cuentas.obtener(id(sesion)));
+        return AuthRestController.vista(cuentas.obtener(id(sesion)), cuentas.isDosPasosObligatorio());
     }
 
     @PostMapping("/contrasena")
@@ -58,6 +58,7 @@ public class CuentaRestController {
         Object secreto = sesion.getAttribute(TOTP_PENDIENTE);
         cuentas.activarTotp(id(sesion), secreto == null ? null : secreto.toString(), d.codigo());
         sesion.removeAttribute(TOTP_PENDIENTE);
+        sesion.removeAttribute(SesionInterceptor.ATRIBUTO_CONFIGURAR_DOS_PASOS);
         LOG.info("2FA activado: usuario={}", sesion.getAttribute(SesionInterceptor.ATRIBUTO_USUARIO));
         return new Mensaje("Verificación en dos pasos activada. Desde ahora se pedirá el código al ingresar.");
     }

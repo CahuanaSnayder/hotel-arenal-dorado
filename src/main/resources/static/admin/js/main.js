@@ -19,7 +19,8 @@ const vistas = {
     usuarios: vistaUsuarios,
 };
 
-const formularios = ['form-login', 'form-codigo', 'form-olvide', 'form-restablecer', 'form-cambio-obligatorio'];
+const formularios = ['form-login', 'form-codigo', 'form-olvide', 'form-restablecer', 'form-cambio-obligatorio',
+    'form-dos-pasos-obligatorio'];
 let tokenRestablecer = null;
 
 async function irA(seccion) {
@@ -50,6 +51,10 @@ function mostrarApp(sesion) {
     if (sesion.debeCambiarContrasena) {
         // El servidor no deja usar nada más hasta que la cambie.
         mostrarPaso('form-cambio-obligatorio');
+        return;
+    }
+    if (sesion.debeConfigurarDosPasos) {
+        prepararDosPasosObligatorio();
         return;
     }
     guardarSesion(sesion);
@@ -163,6 +168,33 @@ async function cambiarObligatorio(e) {
     }
 }
 
+async function prepararDosPasosObligatorio() {
+    mostrarPaso('form-dos-pasos-obligatorio');
+    const error = document.getElementById('obligatorio-error');
+    try {
+        const c = await api.post('/cuenta/dos-pasos/preparar');
+        document.getElementById('obligatorio-qr').src = c.qr;
+        document.getElementById('obligatorio-secreto').textContent = c.secreto.match(/.{1,4}/g).join(' ');
+    } catch (err) {
+        error.textContent = err.message;
+    }
+}
+
+async function activarDosPasosObligatorio(e) {
+    e.preventDefault();
+    const form = e.target;
+    const error = document.getElementById('obligatorio-error');
+    error.textContent = '';
+    try {
+        await api.post('/cuenta/dos-pasos/activar', { codigo: form.codigo.value.replace(/\s/g, '') });
+        form.reset();
+        mostrarApp(await api.get('/auth/sesion'));
+    } catch (err) {
+        error.textContent = err.message;
+        form.codigo.select();
+    }
+}
+
 async function cerrarSesion() {
     await api.post('/auth/logout').catch(() => {});
     limpiarSeleccion();
@@ -181,6 +213,8 @@ document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('clic
 document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
 document.getElementById('form-cambio-obligatorio').addEventListener('submit', cambiarObligatorio);
 document.getElementById('btn-cambio-salir').addEventListener('click', cerrarSesion);
+document.getElementById('form-dos-pasos-obligatorio').addEventListener('submit', activarDosPasosObligatorio);
+document.getElementById('btn-dos-pasos-salir').addEventListener('click', cerrarSesion);
 document.getElementById('btn-cuenta').addEventListener('click', abrirCuenta);
 document.getElementById('menu').addEventListener('click', (e) => {
     const seccion = e.target.closest('button')?.dataset.seccion;

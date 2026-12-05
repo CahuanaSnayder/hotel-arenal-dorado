@@ -18,7 +18,11 @@ async function refrescar() {
     $('dos-pasos-error').textContent = '';
     const estado = $('dos-pasos-estado');
     const acciones = $('dos-pasos-acciones');
-    if (c.dosPasos) {
+    if (c.dosPasos && c.dosPasosObligatorio) {
+        estado.replaceChildren(el('span', { class: 'estado-ok' }, '✔ Activada (obligatoria).'),
+            ' Si cambias de celular, pide al administrador que la reinicie desde Usuarios.');
+        acciones.replaceChildren();
+    } else if (c.dosPasos) {
         estado.replaceChildren(el('span', { class: 'estado-ok' }, '✔ Activada.'),
             ' Al ingresar se pide la contraseña y el código de tu app autenticadora.');
         acciones.replaceChildren(el('button', { class: 'btn peligro', onclick: desactivar }, 'Desactivar'));

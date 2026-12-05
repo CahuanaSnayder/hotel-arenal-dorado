@@ -3,6 +3,7 @@ package service;
 import model.Usuario;
 import repository.UsuarioRepository;
 import security.LimitadorIntentos;
+import security.PoliticaDosPasos;
 import security.PoliticaContrasena;
 import security.Totp;
 import util.PasswordUtil;
@@ -22,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * - Migra a hash PBKDF2 cualquier contraseña antigua en texto plano.
  * - Verificación en dos pasos (TOTP): si la cuenta la tiene activa, la contraseña (o Google)
  *   no basta; además se pide el código de la app autenticadora, que no puede reutilizarse.
+ * - Si la verificación en dos pasos es obligatoria (ver {@link PoliticaDosPasos}), quien aún no la
+ *   tiene debe configurarla antes de usar el sistema.
  */
 public class AuthService {
 
@@ -36,6 +39,7 @@ public class AuthService {
     private final LimitadorIntentos intentosFallidos;
     private final LimitadorIntentos intentosCodigo = new LimitadorIntentos(MAX_INTENTOS, VENTANA_BLOQUEO);
     private final Totp totp;
+    private final boolean dosPasosObligatorio;
     /** Último intervalo TOTP aceptado por usuario: el mismo código no sirve dos veces. */
     private final Map<Integer, Long> ultimoCodigo = new ConcurrentHashMap<>();
 
@@ -48,9 +52,24 @@ public class AuthService {
     }
 
     public AuthService(UsuarioRepository repository, LimitadorIntentos intentosFallidos, Totp totp) {
+        this(repository, intentosFallidos, totp, PoliticaDosPasos.obligatoriaPorEntorno());
+    }
+
+    public AuthService(UsuarioRepository repository, LimitadorIntentos intentosFallidos, Totp totp,
+                       boolean dosPasosObligatorio) {
         this.repository = repository;
         this.intentosFallidos = intentosFallidos;
         this.totp = totp;
+        this.dosPasosObligatorio = dosPasosObligatorio;
+    }
+
+    public boolean isDosPasosObligatorio() {
+        return dosPasosObligatorio;
+    }
+
+    /** true si la verificación en dos pasos es obligatoria y la cuenta todavía no la configuró. */
+    public boolean debeConfigurarDosPasos(Usuario usuario) {
+        return dosPasosObligatorio && usuario != null && !requiereSegundoFactor(usuario);
     }
 
     /**

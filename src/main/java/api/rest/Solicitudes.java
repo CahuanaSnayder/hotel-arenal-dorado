@@ -28,7 +28,8 @@ public final class Solicitudes {
 
     /** Usuario conectado: el panel usa el rol y los módulos para mostrar u ocultar botones. */
     public record Sesion(String usuario, String rol, String rolDescripcion, List<String> modificables,
-                         String email, boolean dosPasos, boolean debeCambiarContrasena) { }
+                         String email, boolean dosPasos, boolean debeCambiarContrasena,
+                         boolean dosPasosObligatorio, boolean debeConfigurarDosPasos) { }
 
     // ---------- Cuentas: 2FA, Google, restablecer contraseña ----------
 

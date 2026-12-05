@@ -81,6 +81,7 @@ public class PruebasLogica {
         probarRestablecimiento();
         probarAdministracionUsuarios();
         probarCambioObligatorio();
+        probarRutaPanel();
         probarCuentaCliente();
         probarConfiguracionNube();
         System.out.println("PRUEBAS OK: Singleton, Builder, Factory Method, Adapter, Facade, "
@@ -344,8 +345,8 @@ public class PruebasLogica {
         UsuariosEnMemoria repo = new UsuariosEnMemoria();
         Usuario u = new Usuario(1, "recepcion", PasswordUtil.hash("Clave2026"), Rol.RECEPCION);
         repo.registrar(u);
-        CuentaService cuentas = new CuentaService(repo, totp);
-        AuthService auth = new AuthService(repo, new LimitadorIntentos(5, Duration.ofMinutes(5)), totp);
+        CuentaService cuentas = new CuentaService(repo, totp, false); // 2FA opcional en este escenario
+        AuthService auth = new AuthService(repo, new LimitadorIntentos(5, Duration.ofMinutes(5)), totp, false);
 
         CuentaService.ConfiguracionTotp config = cuentas.prepararTotp(1);
         verificar(config.secreto().length() == 32 && config.uri().startsWith("otpauth://totp/")
@@ -366,6 +367,31 @@ public class PruebasLogica {
         esperarError(() -> cuentas.desactivarTotp(1, "otra"), "Desactivar 2FA exige la contraseña correcta.");
         cuentas.desactivarTotp(1, "Clave2026");
         verificar(!auth.requiereSegundoFactor(repo.buscarPorId(1)), "Con la contraseña, 2FA se desactiva.");
+
+        // 2FA obligatoria (configuración por defecto en producción)
+        CuentaService obligatoria = new CuentaService(repo, totp, true);
+        AuthService authObligatoria = new AuthService(repo, new LimitadorIntentos(5, Duration.ofMinutes(5)), totp, true);
+        verificar(authObligatoria.debeConfigurarDosPasos(repo.buscarPorId(1)),
+                "Con 2FA obligatoria, quien no la tiene debe configurarla antes de usar el sistema.");
+        CuentaService.ConfiguracionTotp nueva = obligatoria.prepararTotp(1);
+        obligatoria.activarTotp(1, nueva.secreto(), totp.codigoActual(nueva.secreto()));
+        verificar(!authObligatoria.debeConfigurarDosPasos(repo.buscarPorId(1)),
+                "Una vez configurada, ya no se pide configurarla.");
+        esperarError(() -> obligatoria.desactivarTotp(1, "Clave2026"),
+                "Si es obligatoria, el usuario no puede desactivarla.");
+        java.awt.image.BufferedImage qr = security.CodigoQr.comoImagen(nueva.uri(), 4);
+        verificar(qr.getWidth() > 100 && qr.getWidth() == qr.getHeight(),
+                "La app de escritorio puede mostrar el QR como imagen.");
+    }
+
+    private static void probarRutaPanel() {
+        verificar("admin".equals(config.RutaPanel.desde(null)) && "admin".equals(config.RutaPanel.desde(" ")),
+                "Sin PANEL_RUTA el panel sigue en /admin/.");
+        verificar("acceso-7f3k9q".equals(config.RutaPanel.desde("/acceso-7f3k9q/")),
+                "PANEL_RUTA se normaliza sin barras.");
+        esperarError(() -> config.RutaPanel.desde("abc"), "Una ruta secreta demasiado corta se rechaza.");
+        esperarError(() -> config.RutaPanel.desde("../etc"), "Una ruta con caracteres no permitidos se rechaza.");
+        esperarError(() -> config.RutaPanel.desde("api"), "La ruta secreta no puede ser la de la API.");
     }
 
     private static void probarRestablecimiento() {

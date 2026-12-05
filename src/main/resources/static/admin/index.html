@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css">
+    <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 
@@ -128,6 +129,30 @@
             <button type="submit" class="btn primario ancho grande">Guardar y entrar</button>
             <button type="button" class="enlace" id="btn-cambio-salir">Cerrar sesión</button>
             <p id="cambio-error" class="error" role="alert"></p>
+        </form>
+
+        <!-- Verificación en dos pasos obligatoria: configurarla al primer ingreso -->
+        <form id="form-dos-pasos-obligatorio" class="login-card" hidden>
+            <svg class="login-logo"><use href="#logo"/></svg>
+            <h2>Activa la verificación en dos pasos</h2>
+            <p class="sub">Es obligatoria para todo el personal: aunque alguien conozca tu contraseña, no podrá
+                entrar sin el código de tu celular.</p>
+            <div class="dos-pasos-config">
+                <ol>
+                    <li>Instala <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> en tu celular.</li>
+                    <li>Escanea este código QR (o escribe la clave a mano).</li>
+                    <li>Escribe el código de 6 dígitos que muestra la app.</li>
+                </ol>
+                <img id="obligatorio-qr" alt="Código QR para la app autenticadora" width="180" height="180">
+                <code id="obligatorio-secreto" class="secreto"></code>
+            </div>
+            <label>Código de 6 dígitos
+                <input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+                       pattern="[0-9 ]{6,7}" placeholder="123 456" required>
+            </label>
+            <button type="submit" class="btn primario ancho grande">Activar y entrar</button>
+            <button type="button" class="enlace" id="btn-dos-pasos-salir">Cerrar sesión</button>
+            <p id="obligatorio-error" class="error" role="alert"></p>
         </form>
     </div>
 </section>

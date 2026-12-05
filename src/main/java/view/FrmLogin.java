@@ -1,9 +1,13 @@
 package view;
 
+import controller.PasosInicioSesion;
 import controller.SistemaController;
+import security.CodigoQr;
+import service.CuentaService.ConfiguracionTotp;
 import util.UIEstilos;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -19,7 +23,7 @@ import java.awt.Color;
 import java.awt.GridLayout;
 
 @SuppressWarnings("this-escape")
-public class FrmLogin extends JFrame {
+public class FrmLogin extends JFrame implements PasosInicioSesion {
 
     private static final long serialVersionUID = 1L;
 
@@ -82,9 +86,7 @@ public class FrmLogin extends JFrame {
     private void ingresar() {
         String usuario = txtUsuario.getText();
         String contrasena = new String(txtContrasena.getPassword());
-        if (controller.auth().iniciarSesion(usuario, contrasena, () -> JOptionPane.showInputDialog(this,
-                "Ingrese el código de 6 dígitos de su app autenticadora:", "Verificación en dos pasos",
-                JOptionPane.QUESTION_MESSAGE), this::pedirNuevaContrasena)) {
+        if (controller.auth().iniciarSesion(usuario, contrasena, this)) {
             new MenuPrincipal(controller, usuario.trim()).setVisible(true);
             dispose();
         } else {
@@ -94,8 +96,35 @@ public class FrmLogin extends JFrame {
         }
     }
 
+    @Override
+    public String pedirCodigo() {
+        return JOptionPane.showInputDialog(this, "Ingrese el código de 6 dígitos de su app autenticadora:",
+                "Verificación en dos pasos", JOptionPane.QUESTION_MESSAGE);
+    }
+
+    /** Muestra el QR (y la clave para escribirla a mano) y pide el primer código de la app. */
+    @Override
+    public String configurarDosPasos(ConfiguracionTotp configuracion, String mensaje) {
+        JTextField codigo = new JTextField(8);
+        JTextField clave = new JTextField(configuracion.secreto().replaceAll("(.{4})", "$1 ").trim());
+        clave.setEditable(false);
+        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        panel.add(new JLabel("<html><body style='width:320px'>" + mensaje + "</body></html>"), BorderLayout.NORTH);
+        panel.add(new JLabel(new ImageIcon(CodigoQr.comoImagen(configuracion.uri(), 5))), BorderLayout.CENTER);
+        JPanel abajo = new JPanel(new GridLayout(0, 1, 4, 4));
+        abajo.add(new JLabel("Clave (si no puede escanear):"));
+        abajo.add(clave);
+        abajo.add(new JLabel("Código de 6 dígitos:"));
+        abajo.add(codigo);
+        panel.add(abajo, BorderLayout.SOUTH);
+        int opcion = JOptionPane.showConfirmDialog(this, panel, "Active la verificación en dos pasos",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        return opcion == JOptionPane.OK_OPTION ? codigo.getText() : null;
+    }
+
     /** Cambio obligatorio: pide la contraseña nueva dos veces. Devuelve null si el usuario cancela. */
-    private String pedirNuevaContrasena(String motivo) {
+    @Override
+    public String pedirNuevaContrasena(String motivo) {
         String mensaje = motivo;
         while (true) {
             JPasswordField nueva = new JPasswordField(20);

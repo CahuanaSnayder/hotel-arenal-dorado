@@ -34,7 +34,8 @@ Documentos:
 ## Seguridad (resumen)
 
 - **Login:** contraseñas con hash PBKDF2, bloqueo tras 5 intentos fallidos, mensaje genérico y nueva sesión en cada ingreso.
-- **Verificación en dos pasos (2FA):** códigos TOTP (RFC 6238) de Google/Microsoft Authenticator, activados con un QR; un código no se puede reutilizar.
+- **Verificación en dos pasos (2FA) obligatoria:** códigos TOTP (RFC 6238) de Google/Microsoft Authenticator. Todo el personal la configura con un QR en su primer ingreso (web y escritorio); hasta hacerlo el servidor rechaza cualquier otra operación. Un código no se puede reutilizar.
+- **Ruta secreta del panel:** con `PANEL_RUTA` el panel se publica en una dirección que solo conoce el personal y `/admin` responde 404 (los intentos quedan en el registro); las páginas del panel llevan `noindex`.
 - **Restablecer contraseña:** enlace por correo de un solo uso, válido 30 minutos; en la base solo se guarda el hash del token.
 - **Google (Firebase Authentication):** los clientes crean su cuenta con Google o correo y ven/cancelan sus reservas; el personal entra con Google solo si el ADMIN registró su correo. El servidor verifica la firma de cada token.
 - **Usuarios:** el ADMIN crea cuentas, asigna roles y correos, y puede quitar el 2FA a quien perdió su celular.

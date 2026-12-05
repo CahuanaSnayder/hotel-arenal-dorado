@@ -82,7 +82,9 @@ public final class ContenedorDependencias {
         this.authService = new AuthService(usuarios);
         this.cuentaService = new CuentaService(usuarios);
         this.usuarioService = new UsuarioService(usuarios);
-        this.restablecimientoService = new RestablecimientoService(usuarios, tokens, correo, urlBase,
+        String sitio = urlBase.endsWith("/") ? urlBase.substring(0, urlBase.length() - 1) : urlBase;
+        this.restablecimientoService = new RestablecimientoService(usuarios, tokens, correo,
+                sitio + "/" + RutaPanel.ruta(),
                 Clock.systemDefaultZone());
         this.huespedService = new HuespedService(huespedes);
         this.habitacionService = new HabitacionService(habitaciones);

@@ -4,6 +4,7 @@ import model.Usuario;
 import repository.UsuarioRepository;
 import security.CodigoQr;
 import security.PoliticaContrasena;
+import security.PoliticaDosPasos;
 import security.Totp;
 import util.PasswordUtil;
 
@@ -20,14 +21,24 @@ public class CuentaService {
 
     private final UsuarioRepository repository;
     private final Totp totp;
+    private final boolean dosPasosObligatorio;
 
     public CuentaService(UsuarioRepository repository) {
         this(repository, new Totp());
     }
 
     public CuentaService(UsuarioRepository repository, Totp totp) {
+        this(repository, totp, PoliticaDosPasos.obligatoriaPorEntorno());
+    }
+
+    public CuentaService(UsuarioRepository repository, Totp totp, boolean dosPasosObligatorio) {
         this.repository = repository;
         this.totp = totp;
+        this.dosPasosObligatorio = dosPasosObligatorio;
+    }
+
+    public boolean isDosPasosObligatorio() {
+        return dosPasosObligatorio;
     }
 
     public Usuario obtener(int idUsuario) {
@@ -69,6 +80,10 @@ public class CuentaService {
 
     /** Desactivar exige la contraseña actual, para que una sesión olvidada abierta no baste. */
     public void desactivarTotp(int idUsuario, String contrasena) {
+        if (dosPasosObligatorio) {
+            throw new IllegalArgumentException("La verificación en dos pasos es obligatoria para el personal. "
+                    + "Si cambió de celular, pida al administrador que la reinicie.");
+        }
         Usuario u = obtener(idUsuario);
         if (!PasswordUtil.verificar(contrasena, u.getContrasena())) {
             throw new IllegalArgumentException("La contraseña no es correcta.");
