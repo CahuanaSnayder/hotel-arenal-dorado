@@ -4,3 +4,8 @@
 *.iml
 *.log
 .env
+
+# Documentos de entrega (Word y PowerPoint): no se suben al repositorio
+*.docx
+*.pptx
+~$*
