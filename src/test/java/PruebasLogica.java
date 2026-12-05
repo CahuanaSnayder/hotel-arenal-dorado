@@ -82,6 +82,7 @@ public class PruebasLogica {
         probarAdministracionUsuarios();
         probarCambioObligatorio();
         probarRutaPanel();
+        probarPasosObligatorios();
         probarCuentaCliente();
         probarConfiguracionNube();
         System.out.println("PRUEBAS OK: Singleton, Builder, Factory Method, Adapter, Facade, "
@@ -392,6 +393,19 @@ public class PruebasLogica {
         esperarError(() -> config.RutaPanel.desde("abc"), "Una ruta secreta demasiado corta se rechaza.");
         esperarError(() -> config.RutaPanel.desde("../etc"), "Una ruta con caracteres no permitidos se rechaza.");
         esperarError(() -> config.RutaPanel.desde("api"), "La ruta secreta no puede ser la de la API.");
+    }
+
+    private static void probarPasosObligatorios() {
+        verificar(security.PasosObligatorios.bloqueo(true, true, "/api/cuenta/contrasena") == null,
+                "Con contraseña inicial y sin 2FA, primero se permite cambiar la contraseña.");
+        verificar(security.PasosObligatorios.bloqueo(true, true, "/api/cuenta/dos-pasos/preparar") != null,
+                "La 2FA se configura después de cambiar la contraseña.");
+        verificar(security.PasosObligatorios.bloqueo(false, true, "/api/cuenta/dos-pasos/activar") == null
+                        && security.PasosObligatorios.bloqueo(false, true, "/api/reservas") != null,
+                "Sin 2FA solo se permite configurarla.");
+        verificar(security.PasosObligatorios.bloqueo(true, false, "/api/reservas") != null
+                        && security.PasosObligatorios.bloqueo(false, false, "/api/reservas") == null,
+                "Con los pasos completos se usa el sistema con normalidad.");
     }
 
     private static void probarRestablecimiento() {

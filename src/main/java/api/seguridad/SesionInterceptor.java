@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.servlet.HandlerInterceptor;
+import security.PasosObligatorios;
 import security.Permisos;
 import security.Permisos.Modulo;
 import security.Rol;
@@ -36,9 +37,6 @@ public class SesionInterceptor implements HandlerInterceptor {
     /** Presente mientras el usuario no configure la verificación en dos pasos obligatoria. */
     public static final String ATRIBUTO_CONFIGURAR_DOS_PASOS = "debeConfigurarDosPasos";
 
-    private static final Set<String> RUTAS_CONFIGURAR_DOS_PASOS =
-            Set.of("/api/cuenta", "/api/cuenta/dos-pasos/preparar", "/api/cuenta/dos-pasos/activar");
-
     private static final Set<String> METODOS_LECTURA = Set.of("GET", "HEAD");
 
     /** Prefijo de la ruta → módulo al que pertenece. */
@@ -61,15 +59,10 @@ public class SesionInterceptor implements HandlerInterceptor {
         }
         Rol rol = (Rol) sesion.getAttribute(ATRIBUTO_ROL);
         String ruta = request.getRequestURI();
-        if (sesion.getAttribute(ATRIBUTO_CAMBIO_OBLIGATORIO) != null
-                && !ruta.equals("/api/cuenta") && !ruta.equals("/api/cuenta/contrasena")) {
-            RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN,
-                    "Debe cambiar su contraseña antes de usar el sistema.");
-            return false;
-        }
-        if (sesion.getAttribute(ATRIBUTO_CONFIGURAR_DOS_PASOS) != null && !RUTAS_CONFIGURAR_DOS_PASOS.contains(ruta)) {
-            RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN,
-                    "Debe activar la verificación en dos pasos antes de usar el sistema.");
+        String pendiente = PasosObligatorios.bloqueo(sesion.getAttribute(ATRIBUTO_CAMBIO_OBLIGATORIO) != null,
+                sesion.getAttribute(ATRIBUTO_CONFIGURAR_DOS_PASOS) != null, ruta);
+        if (pendiente != null) {
+            RespuestaJson.escribir(response, HttpServletResponse.SC_FORBIDDEN, pendiente);
             return false;
         }
         if (ruta.equals("/api/cuenta") || ruta.startsWith("/api/cuenta/")) {
