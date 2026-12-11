@@ -232,9 +232,9 @@ input:focus, select:focus {
 
 .contenido {
     width: 100%;
-    max-width: 1240px;
+    max-width: 1680px;
     margin: 0 auto;
-    padding: 28px 16px 48px;
+    padding: 28px clamp(16px, 3vw, 40px) 48px;
     flex: 1;
     animation: aparecer .35s ease both;
 }
@@ -326,7 +326,7 @@ input:focus, select:focus {
    ===================================================================== */
 .tabla-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--borde); white-space: nowrap; }
 th {
     background: #fbf8f2;
     font-size: 11px;
@@ -339,7 +339,10 @@ tbody tr { transition: background .12s; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: #fcfaf6; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td.acciones-celda { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Sigue siendo celda de tabla (display: flex la sacaba de la fila); botones en una línea */
+td.acciones-celda { padding-top: 8px; padding-bottom: 8px; }
+td.acciones-celda .btn { margin-right: 6px; }
+td.acciones-celda .btn:last-child { margin-right: 0; }
 .vacio { padding: 40px 20px; text-align: center; color: var(--texto-suave); }
 .vacio::before { content: "🏜️"; display: block; font-size: 34px; margin-bottom: 8px; }
 
