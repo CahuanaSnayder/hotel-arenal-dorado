@@ -177,7 +177,10 @@ svg { display: block; }
     padding: 150px 32px 70px;
     background: radial-gradient(120% 90% at 50% 0%, #2a231c 0%, var(--tinta) 58%);
     color: var(--marfil);
+    /* clip recorta igual que hidden, pero la caja no se puede desplazar por dentro: con hidden,
+       al ir a #reservar el navegador la movía hacia arriba y el título quedaba bajo el menú */
     overflow: hidden;
+    overflow: clip;
     text-align: center;
 }
 .portada-luz {

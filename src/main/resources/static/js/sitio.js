@@ -90,6 +90,9 @@ function iniciarNavegacion() {
     }
     actualizar();
     requestAnimationFrame(actualizar);
+    // Respaldo para navegadores sin "overflow: clip": la portada nunca debe quedar desplazada por dentro
+    const portada = document.querySelector('.portada');
+    portada?.addEventListener('scroll', () => { portada.scrollTop = 0; }, { passive: true });
 
     boton.addEventListener('click', () => {
         const abierto = links.classList.toggle('abierto');
